@@ -1,0 +1,32 @@
+CodRadar — personal Android app (Ali Feyzi, 2026). Not published.
+
+Third-party code included in this repository
+============================================
+
+1. zdtun — "Zero Dep Tunnel" (app/src/main/cpp/zdtun/)
+   Copyright (C) 2018-26 Emanuele Faranda
+   https://github.com/emanuele-f/zdtun (commit 8b40cd67d15f363c46d22cfc9b751cf743e1d48c)
+   License: GNU Lesser General Public License v3 or later — see app/src/main/cpp/zdtun/COPYING.
+   Files zdtun.c, zdtun.h, utils.c, utils.h, socks5.c, socks5.h are vendored unmodified
+   with their original license headers.
+   zdtun/third_party/uthash.h: Copyright (c) 2003-2020 Troy D. Hanson, BSD-1-clause style
+   license (header in the file). zdtun/third_party/net_headers.h: from zdtun (see its header).
+
+2. PCAPdroid (https://github.com/emanuele-f/PCAPdroid, commit 8f8f2480e2a014708a8fc9da9efc3cfaf2a8c943)
+   Copyright 2020-26 Emanuele Faranda. License: GNU General Public License v3 or later.
+   app/src/main/cpp/capture.c adapts the structure of PCAPdroid's
+   app/src/main/jni/core/capture_vpn.c (select loop over the tun fd and zdtun sockets,
+   VpnService.protect() callback, DNAT of DNS queries sent to the virtual in-tunnel DNS
+   server, periodic purge). Its header keeps the PCAPdroid copyright and GPL-3 notice.
+   The VpnService configuration (virtual addresses 10.215.173.1 / DNS 10.215.173.2,
+   0.0.0.0/1 + 128.0.0.0/1 routes, per-app allowed list) follows PCAPdroid's CaptureService.
+
+Because capture.c is derived from GPL-3 code, the native library (and the app as a whole,
+if ever distributed) is covered by the GNU GPL v3 or later. All other CodRadar files are
+original and are offered under GPL-3.0-or-later for consistency.
+
+Data
+====
+app/src/main/assets/codm_servers.json — CoD Mobile server IPs seen in Ali's own captures,
+geolocated with ip-api.com (2026-12-16/17). asn_prefixes.txt — /16 prefixes of those IPs with
+the ASN ip-api reported (heuristic, not BGP data).

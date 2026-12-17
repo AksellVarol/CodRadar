@@ -1,0 +1,12 @@
+[
+ {"ip": "98.98.97.26", "port": 7920, "note": "Chicago, 2026-12-16 18:16, VPN off"},
+ {"ip": "128.1.253.198", "port": 8027, "note": "Toronto, 2026-12-16 18:41, VPN off"},
+ {"ip": "98.98.143.150", "port": 7973, "note": "London, 2026-12-16 19:21, Germany VPN at login"},
+ {"ip": "193.118.33.38", "port": 8145, "note": "London, 2026-12-16 19:50, Frankfurt VPN at matchmaking"},
+ {"ip": "43.131.16.59", "port": 7913, "note": "Frankfurt, captures 2026-12-16/17"},
+ {"ip": "43.157.58.79", "port": 7903, "note": "Frankfurt, captures 2026-12-16/17"},
+ {"ip": "43.131.45.14", "port": 7868, "note": "Frankfurt, captures 2026-12-16/17"},
+ {"ip": "43.131.56.61", "port": 7899, "note": "Frankfurt, captures 2026-12-16/17"},
+ {"ip": "161.120.214.133", "port": 7939, "note": "Frankfurt, 2026-12-17 17:56"},
+ {"ip": "162.62.222.234", "port": 7867, "note": "Frankfurt, captures 2026-12-16/17"}
+]
