@@ -7,11 +7,12 @@ import com.aksell.codradar.ui.Places
 /** Pure widget data binding: which servers, in what order, with which ping colour and badge. */
 object WidgetLogic {
     /** Colours of the approved design (glass.css tokens). */
-    enum class PingColor(val argb: Int) {
-        GREEN(0xFF3EE6A8.toInt()),   // --mint
-        YELLOW(0xFFFFB84D.toInt()),  // --amber
-        RED(0xFFFF6B81.toInt()),     // --rose
-        GREY(0xFF6B7280.toInt())     // --grey
+    enum class PingColor(val argb: Int, val widgetArgb: Int) {
+        // argb: app (glass.css tokens); widgetArgb: NetWatch widget dark palette (WidgetTheme.DARK_P)
+        GREEN(0xFF3EE6A8.toInt(), 0xFF5DE2AE.toInt()),   // --mint   / NetWatch ok
+        YELLOW(0xFFFFB84D.toInt(), 0xFFF4C76A.toInt()),  // --amber  / NetWatch fair
+        RED(0xFFFF6B81.toInt(), 0xFFFB8B84.toInt()),     // --rose   / NetWatch bad
+        GREY(0xFF6B7280.toInt(), 0x8CEAF5EF.toInt())     // --grey   / NetWatch txt2
     }
 
     const val NEW_BADGE_MS = 24L * 3600 * 1000
@@ -60,7 +61,7 @@ object WidgetLogic {
                 Row(
                     ip = s.ip,
                     flag = Places.flag(s.country),
-                    place = Places.city(s.city, s.country),
+                    place = Places.city(s.city, s.country, s.locSource),
                     ping = ping,
                     pingText = ping?.let { Fa.ms(it) } ?: "—",
                     color = pingColor(ping),
@@ -71,7 +72,20 @@ object WidgetLogic {
                 )
             }
 
-    /** Compact 4x2: the first [COMPACT_ROWS] rows and how many more ("+N", 0 = no pill). */
-    fun compact(rows: List<Row>): Pair<List<Row>, Int> =
-        rows.take(COMPACT_ROWS) to (rows.size - COMPACT_ROWS).coerceAtLeast(0)
+    /** Compact widget: the first [maxRows] rows and how many more ("+N", 0 = no pill). */
+    fun compact(rows: List<Row>, maxRows: Int = COMPACT_ROWS): Pair<List<Row>, Int> =
+        rows.take(maxRows) to (rows.size - maxRows).coerceAtLeast(0)
+
+    // Compact widget geometry (dp), matching widget_compact.xml / widget_row_compact.xml:
+    // root padding 12+12, header 34; each row 34 + 4 top margin.
+    const val COMPACT_CHROME_DP = 58
+    const val COMPACT_ROW_DP = 38
+    const val COMPACT_MAX_ROWS = 12
+
+    /** How many compact rows fit in a widget [heightDp] tall (at least 1). */
+    fun compactRowsFor(heightDp: Float): Int =
+        ((heightDp - COMPACT_CHROME_DP) / COMPACT_ROW_DP).toInt().coerceIn(1, COMPACT_MAX_ROWS)
+
+    /** Smallest widget height that shows [n] compact rows (the size-map breakpoints). */
+    fun compactHeightFor(n: Int): Float = (COMPACT_CHROME_DP + n * COMPACT_ROW_DP).toFloat()
 }

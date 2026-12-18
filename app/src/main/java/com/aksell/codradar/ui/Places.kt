@@ -31,7 +31,8 @@ object Places {
         "Bahrain" to "بحرین", "Manama" to "منامه", "Riyadh" to "ریاض", "Jeddah" to "جده", "Doha" to "دوحه",
         "Tehran" to "تهران", "Jakarta" to "جاکارتا", "Bangkok" to "بانکوک", "Warsaw" to "ورشو",
         "Stockholm" to "استکهلم", "Madrid" to "مادرید", "Milan" to "میلان", "Vienna" to "وین",
-        "Zurich" to "زوریخ", "Silicon Valley" to "سیلیکون‌ولی", "San Jose" to "سن‌خوزه"
+        "Zurich" to "زوریخ", "Silicon Valley" to "سیلیکون‌ولی", "San Jose" to "سن‌خوزه",
+        "Washington" to "واشنگتن", "Sterling" to "استرلینگ", "Frankfurt am Main (Ostend)" to "فرانکفورت"
     )
 
     private val COUNTRY_FA = mapOf(
@@ -55,4 +56,10 @@ object Places {
         city?.trim()?.takeIf { it.isNotEmpty() }?.let { CITY_FA[it] ?: it }
             ?: country?.trim()?.takeIf { it.isNotEmpty() }?.let { COUNTRY_FA[it] ?: it }
             ?: "؟"
+
+    /** Persian place name; a location guessed from neighbouring IPs (subnet24/inferred) gets a subtle "~". */
+    fun city(city: String?, country: String?, locSource: String?): String {
+        val n = city(city, country)
+        return if (n != "؟" && com.aksell.codradar.geo.Location.isApproxCode(locSource)) "~$n" else n
+    }
 }

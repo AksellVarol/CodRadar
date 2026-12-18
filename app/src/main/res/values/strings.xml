@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CodRadar</string>
+    <string name="widget_subtitle">سرورهای مسابقه</string>
     <string name="widget_empty">هنوز سرور مسابقه‌ای نیست</string>
     <string name="badge_new">جدید</string>
     <string name="widget_list_label">CodRadar · سرورها</string>

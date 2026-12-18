@@ -17,7 +17,7 @@ class CodDb private constructor(context: Context) :
 
     companion object {
         const val NAME = "codradar.db"
-        const val VERSION = 1
+        const val VERSION = 2   // v2 (0.1.1): matches.country/city/loc_source
 
         @Volatile private var inst: CodDb? = null
         fun get(context: Context): CodDb = inst ?: synchronized(this) {
@@ -46,7 +46,7 @@ class CodDb private constructor(context: Context) :
             pkts_out INTEGER NOT NULL DEFAULT 0, pkts_in INTEGER NOT NULL DEFAULT 0,
             flows INTEGER NOT NULL DEFAULT 1, reconnects INTEGER NOT NULL DEFAULT 0,
             lag_spikes INTEGER NOT NULL DEFAULT 0, max_gap_ms INTEGER NOT NULL DEFAULT 0,
-            confidence TEXT, status TEXT NOT NULL, hostname TEXT)""")
+            confidence TEXT, status TEXT NOT NULL, hostname TEXT, country TEXT, city TEXT, loc_source TEXT)""")
         db.execSQL("""CREATE TABLE ping_samples (
             id INTEGER PRIMARY KEY AUTOINCREMENT, server_ip TEXT NOT NULL, ts INTEGER NOT NULL,
             rtt_ms REAL, kind TEXT NOT NULL, match_id INTEGER)""")
@@ -62,7 +62,20 @@ class CodDb private constructor(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Future versions: ALTER TABLE ... ADD COLUMN only. Never drop user history.
+        // ALTER TABLE ... ADD COLUMN only. Never drop user history.
+        if (oldVersion < 2) {
+            addColumnIfMissing(db, "matches", "country", "TEXT")
+            addColumnIfMissing(db, "matches", "city", "TEXT")
+            addColumnIfMissing(db, "matches", "loc_source", "TEXT")
+        }
+    }
+
+    private fun addColumnIfMissing(db: SQLiteDatabase, table: String, column: String, type: String) {
+        val has = db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+            val i = c.getColumnIndex("name")
+            generateSequence { if (c.moveToNext()) c.getString(i) else null }.any { it.equals(column, ignoreCase = true) }
+        }
+        if (!has) db.execSQL("ALTER TABLE $table ADD COLUMN $column $type")
     }
 
     /** Runs [block] in one transaction (fast bulk inserts). */
@@ -109,6 +122,7 @@ class CodDb private constructor(context: Context) :
             writableDatabase.execSQL("UPDATE servers SET role='match' WHERE ip=?", arrayOf(ip))
     }
 
+    /** Sets a server's location and copies it onto its matches that have none (or only a guess). */
     @Synchronized
     fun setLocation(ip: String, loc: Location) {
         val cv = ContentValues().apply {
@@ -116,7 +130,28 @@ class CodDb private constructor(context: Context) :
             if (loc.asn != null) put("asn", loc.asn)
         }
         writableDatabase.update("servers", cv, "ip=?", arrayOf(ip))
+        val m = ContentValues().apply { put("country", loc.country); put("city", loc.city); put("loc_source", loc.source.code) }
+        val where = if (loc.isApprox) "server_ip=? AND COALESCE(country,'')='' AND COALESCE(city,'')=''"
+        else "server_ip=? AND ((COALESCE(country,'')='' AND COALESCE(city,'')='') OR loc_source IN ('subnet24','inferred'))"
+        writableDatabase.update("matches", m, where, arrayOf(ip))
     }
+
+    @Synchronized
+    fun setMatchLocation(id: Long, country: String, city: String, source: String?) {
+        val cv = ContentValues().apply { put("country", country); put("city", city); if (source != null) put("loc_source", source) else putNull("loc_source") }
+        writableDatabase.update("matches", cv, "id=?", arrayOf(id.toString()))
+    }
+
+    /** Geo-cache rows (online answers) as ip -> location, to seed neighbour inference. */
+    fun allCachedGeo(): Map<String, Location> =
+        readableDatabase.rawQuery("SELECT ip, country, city, asn FROM geo_cache", null).use { c ->
+            val out = LinkedHashMap<String, Location>()
+            while (c.moveToNext()) {
+                val co = c.getString(1) ?: ""; val ci = c.getString(2) ?: ""
+                if (co.isNotEmpty() || ci.isNotEmpty()) out[c.getString(0)] = Location(co, ci, Location.Source.ONLINE, c.getString(3))
+            }
+            out
+        }
 
     @Synchronized
     fun setAsnIfMissing(ip: String, asn: String) {
@@ -148,6 +183,9 @@ class CodDb private constructor(context: Context) :
             put("confirmed_ms", confirmedMs); put("confidence", confidence); put("status", "active"); put("hostname", hostname)
         }
         val id = writableDatabase.insertWithOnConflict("matches", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
+        if (id > 0) writableDatabase.execSQL(
+            "UPDATE matches SET country=(SELECT country FROM servers WHERE ip=?), city=(SELECT city FROM servers WHERE ip=?), " +
+                "loc_source=(SELECT loc_source FROM servers WHERE ip=?) WHERE id=?", arrayOf<Any>(ip, ip, ip, id))
         return if (id > 0) id else matchIdForKey(sessionKey) ?: -1
     }
 
@@ -293,7 +331,8 @@ class CodDb private constructor(context: Context) :
         bytesOut = c.lng("bytes_out") ?: 0, bytesIn = c.lng("bytes_in") ?: 0, pktsOut = c.lng("pkts_out") ?: 0, pktsIn = c.lng("pkts_in") ?: 0,
         flows = (c.lng("flows") ?: 1).toInt(), reconnects = (c.lng("reconnects") ?: 0).toInt(), lagSpikes = (c.lng("lag_spikes") ?: 0).toInt(),
         maxGapMs = c.lng("max_gap_ms") ?: 0, confidence = c.str("confidence") ?: "", status = c.str("status") ?: "",
-        hostname = c.str("hostname"), sessionKey = c.str("session_key") ?: "")
+        hostname = c.str("hostname"), sessionKey = c.str("session_key") ?: "",
+        country = c.str("country"), city = c.str("city"), locSource = c.str("loc_source"))
 
     private fun pingOf(c: Cursor) = PingRow(c.lng("id")!!, c.str("server_ip")!!, c.lng("ts") ?: 0, c.dbl("rtt_ms"), c.str("kind") ?: "", c.lng("match_id"))
 

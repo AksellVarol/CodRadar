@@ -19,10 +19,7 @@ object Bundled {
         asn ?: AsnTable.parse(read(ctx, "asn_prefixes.txt")).also { asn = it }
     }
 
-    fun lookup(ctx: Context): LocationLookup {
-        val db = CodDb.get(ctx)
-        return LocationLookup(knownServers(ctx)) { ip -> db.cachedGeo(ip) }
-    }
+    fun lookup(ctx: Context): LocationLookup = GeoResolver.lookup(ctx)
 
     /** Ali's own past match servers: [{"ip":..,"port":..}] */
     fun knownMatchServers(ctx: Context): List<Pair<String, Int?>> {

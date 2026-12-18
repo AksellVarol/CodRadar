@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- compact row that stretches so a full widget has no empty band (one line): flag · city · ip · N بار · ping ms · dot -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/row_root"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:minHeight="34dp"
+    android:layout_marginTop="4dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:layoutDirection="rtl"
+    android:background="@drawable/row_plain"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp">
+
+    <TextView
+        android:id="@+id/row_flag"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="9dp"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/row_place"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:fontFamily="@font/vazir"
+        android:textStyle="bold"
+        android:textColor="#FFEAF5EF"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/row_new"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/pill_new"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:fontFamily="@font/vazir"
+        android:text="@string/badge_new"
+        android:textColor="#FFF4C76A"
+        android:textSize="9sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/row_ip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:maxLines="1"
+        android:textDirection="ltr"
+        android:gravity="end"
+        android:textColor="#8CEAF5EF"
+        android:textSize="10sp" />
+
+    <TextView
+        android:id="@+id/row_plays"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="start"
+        android:maxLines="1"
+        android:layout_marginStart="7dp"
+        android:fontFamily="@font/vazir"
+        android:textColor="#57EAF5EF"
+        android:textSize="10sp" />
+
+    <TextView
+        android:id="@+id/row_ping"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="50dp"
+        android:gravity="end"
+        android:fontFamily="@font/vazir"
+        android:textStyle="bold"
+        android:textSize="15sp" />
+
+    <ImageView
+        android:id="@+id/row_dot"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginStart="8dp"
+        android:src="@drawable/dot" />
+</LinearLayout>

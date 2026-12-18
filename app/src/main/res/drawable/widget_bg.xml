@@ -1,17 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- glass card: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.043)) over a dark tint (no backdrop blur on widgets) -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#B8241D3D" android:centerColor="#B01A1830" android:endColor="#B0151E2B" />
-            <corners android:radius="28dp" />
-        </shape>
-    </item>
-    <item>
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#1CFFFFFF" android:endColor="#0BFFFFFF" />
-            <stroke android:width="1dp" android:color="#1AFFFFFF" />
-            <corners android:radius="28dp" />
-        </shape>
-    </item>
-</layer-list>
+<!-- v0.1.1: NetWatch "Network health" widget glass (WidgetTheme.DARK_P / wh_glass_dark): near-black, hairline border. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:startColor="#DB111814" android:endColor="#DB0A100E" android:angle="270" android:type="linear" />
+    <stroke android:width="1dp" android:color="#17FFFFFF" />
+    <corners android:radius="26dp" />
+</shape>

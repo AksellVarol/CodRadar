@@ -39,7 +39,7 @@ class LocationLookupTest {
 
     @Test fun cacheIsLastResort() {
         val cached = Location("Japan", "Tokyo", Location.Source.ONLINE, "AS132203")
-        val lk = LocationLookup(known) { ip -> if (ip == "150.109.1.1") cached else null }
+        val lk = LocationLookup(known, cached = { ip -> if (ip == "150.109.1.1") cached else null })
         assertEquals(cached, lk.lookup("150.109.1.1"))
         assertFalse(lk.needsOnline("150.109.1.1"))
         assertTrue(lk.needsOnline("9.9.9.9"))

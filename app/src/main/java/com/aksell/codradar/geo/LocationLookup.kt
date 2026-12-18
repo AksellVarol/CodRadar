@@ -11,49 +11,107 @@ data class Location(
 ) {
     enum class Source(val code: String) {
         EXACT("exact"),        // IP is in the bundled codm_servers.json
-        SUBNET("subnet24"),    // another IP of the same /24 is in the bundled list (inferred)
-        ONLINE("online"),      // ip-api.com lookup, cached
+        SUBNET("subnet24"),    // another known IP of the same /24 (inferred)
+        INFERRED("inferred"),  // known IPs of the same ASN in the narrowest /23../16 block around it agree on one city
+        ONLINE("online"),      // online lookup (ipwho.is / ipinfo.io / ip-api.com), cached
         UNKNOWN("unknown");
 
         companion object { fun of(code: String?) = values().firstOrNull { it.code == code } ?: UNKNOWN }
     }
 
     val label get() = if (city.isNotEmpty()) "$city, $country" else country
+
+    /** A guess from neighbouring IPs, not a lookup of this exact IP (shown with a subtle "~"). */
+    val isApprox get() = source == Source.SUBNET || source == Source.INFERRED
+
+    companion object {
+        fun isApproxCode(code: String?) = code == Source.SUBNET.code || code == Source.INFERRED.code
+        /** True for sources that describe this exact IP. */
+        fun isExactCode(code: String?) = code == Source.EXACT.code || code == Source.ONLINE.code
+    }
 }
 
 /**
  * Offline-first location lookup:
- *  1. exact IP in the bundled list,
- *  2. same /24 as a bundled IP (marked inferred),
- *  3. a cached online answer (the cache is the app database; see [cached]).
+ *  1. exact IP in the bundled list -> EXACT,
+ *  2. a cached online answer for this IP -> ONLINE (see [cached]),
+ *  3. inference from neighbours (bundled IPs plus IPs placed online, see [learn]):
+ *     - another known IP in the same /24 (any ASN) -> SUBNET ("subnet24"),
+ *     - else the narrowest /23, /22 ... /16 block that holds known IPs of the SAME ASN -> INFERRED.
+ *     The first block that holds any candidate decides: if its IPs disagree on the city the
+ *     IP stays unknown (a wider block would only be more mixed).
  * Online lookups themselves are done by [OnlineGeo] when [needsOnline] is true.
  */
 class LocationLookup(
     private val known: Map<String, Pair<String, String>>,   // ip -> (country, city)
-    private val cached: (String) -> Location? = { null }
+    private val cached: (String) -> Location? = { null },
+    private val asnOf: (String) -> String? = { null }
 ) {
-    private val bySlash24: Map<String, Pair<String, String>> = HashMap<String, Pair<String, String>>().also { m ->
-        // first entry wins; if one /24 has two different cities the prefix is ambiguous -> dropped
-        val ambiguous = HashSet<String>()
-        for ((ip, loc) in known) {
-            val p = Ipv4.slash24(ip) ?: continue
-            val prev = m[p]
-            if (prev == null) m[p] = loc else if (prev != loc) ambiguous += p
-        }
-        ambiguous.forEach { m.remove(it) }
+    private class Entry(val ip: String, val v: Long, val loc: Pair<String, String>, val asn: String?)
+
+    private val pool = LinkedHashMap<String, Entry>()
+
+    init {
+        for ((ip, loc) in known) Ipv4.toLong(ip)?.let { pool[ip] = Entry(ip, it, loc, asnOf(ip)) }
     }
 
     val knownCount get() = known.size
 
-    fun lookup(ip: String): Location? {
-        known[ip]?.let { return Location(it.first, it.second, Location.Source.EXACT) }
-        Ipv4.slash24(ip)?.let { p -> bySlash24[p]?.let { return Location(it.first, it.second, Location.Source.SUBNET) } }
-        return cached(ip)
+    /** Adds an IP whose location is known exactly (an online answer) to the neighbour pool. */
+    @Synchronized
+    fun learn(ip: String, loc: Location) {
+        if (loc.source != Location.Source.ONLINE && loc.source != Location.Source.EXACT) return
+        if (loc.country.isEmpty() && loc.city.isEmpty()) return
+        if (ip in known) return
+        val v = Ipv4.toLong(ip) ?: return
+        pool[ip] = Entry(ip, v, loc.country to loc.city, loc.asn ?: asnOf(ip))
     }
 
-    fun needsOnline(ip: String) = Ipv4.isValid(ip) && !Ipv4.isPrivate(ip) && lookup(ip) == null
+    fun lookup(ip: String): Location? {
+        known[ip]?.let { return Location(it.first, it.second, Location.Source.EXACT) }
+        cached(ip)?.let { if (it.country.isNotEmpty() || it.city.isNotEmpty()) return it }
+        return infer(ip)
+    }
+
+    /** Neighbour inference only (exact and cached answers are not consulted). */
+    fun infer(ip: String): Location? {
+        val v = Ipv4.toLong(ip) ?: return null
+        if (Ipv4.isPrivate(ip)) return null
+        val entries = synchronized(this) { pool.values.filter { it.ip != ip } }
+        val asn = asnOf(ip)
+
+        val s24 = entries.filter { sameBlock(it.v, v, 24) }
+        if (s24.isNotEmpty()) return agree(s24)?.let { Location(it.first, it.second, Location.Source.SUBNET, asn) }
+
+        if (asn == null) return null
+        for (bits in 23 downTo 16) {
+            val c = entries.filter { it.asn == asn && sameBlock(it.v, v, bits) }
+            if (c.isNotEmpty()) return agree(c)?.let { Location(it.first, it.second, Location.Source.INFERRED, asn) }
+        }
+        return null
+    }
+
+    /**
+     * True when an online lookup is worth trying: nothing places the IP, or only a wide-block
+     * inference does (an online answer then replaces the guess). /24 neighbours are trusted.
+     */
+    fun needsOnline(ip: String): Boolean {
+        if (!Ipv4.isValid(ip) || Ipv4.isPrivate(ip)) return false
+        val l = lookup(ip) ?: return true
+        return l.source == Location.Source.INFERRED
+    }
+
+    private fun agree(c: List<Entry>): Pair<String, String>? {
+        val first = c.first().loc
+        return if (c.all { it.loc == first }) first else null
+    }
 
     companion object {
+        fun sameBlock(a: Long, b: Long, bits: Int): Boolean {
+            val mask = (0xFFFFFFFFL shl (32 - bits)) and 0xFFFFFFFFL
+            return (a and mask) == (b and mask)
+        }
+
         /** Parses codm_servers.json: {"Country|City": ["ip", ...], ...} */
         fun parseKnown(json: String): Map<String, Pair<String, String>> {
             val root = MiniJson.parse(json) as? Map<*, *> ?: return emptyMap()

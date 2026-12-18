@@ -8,8 +8,8 @@
     android:gravity="center_vertical"
     android:layoutDirection="rtl"
     android:background="@drawable/row_plain"
-    android:paddingStart="8dp"
-    android:paddingEnd="8dp">
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp">
 
     <TextView
         android:id="@+id/row_flag"
@@ -37,7 +37,7 @@
                 android:maxLines="1"
                 android:fontFamily="@font/vazir"
                 android:textStyle="bold"
-                android:textColor="#FFF6F8FB"
+                android:textColor="#FFEAF5EF"
                 android:textSize="13sp"
                 android:includeFontPadding="false" />
 
@@ -51,7 +51,7 @@
                 android:paddingEnd="6dp"
                 android:fontFamily="@font/vazir"
                 android:text="@string/badge_new"
-                android:textColor="#FFFFB84D"
+                android:textColor="#FFF4C76A"
                 android:textSize="9sp"
                 android:includeFontPadding="false"
                 android:visibility="gone" />
@@ -67,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textDirection="ltr"
-                android:textColor="#FF8A93A3"
+                android:textColor="#8CEAF5EF"
                 android:textSize="10sp"
                 android:includeFontPadding="false" />
 
@@ -77,7 +77,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="7dp"
                 android:fontFamily="@font/vazir"
-                android:textColor="#FF9AA3B2"
+                android:textColor="#57EAF5EF"
                 android:textSize="10sp"
                 android:includeFontPadding="false" />
         </LinearLayout>

@@ -22,6 +22,7 @@ import com.aksell.codradar.widget.Widgets
 import com.aksell.codradar.db.CodDb
 import com.aksell.codradar.engine.Bundled
 import com.aksell.codradar.engine.Engine
+import com.aksell.codradar.engine.GeoResolver
 import com.aksell.codradar.engine.FlowDump
 import com.aksell.codradar.ping.PingScheduler
 import java.net.Inet4Address
@@ -111,6 +112,7 @@ class CaptureService : VpnService() {
         val db = CodDb.get(this)
         Bundled.seed(this)
         db.closeStaleMatches()
+        GeoResolver.start(this)
 
         lateinit var eng: Engine
         val ps = PingScheduler(this, matchIdFor = { ip -> eng.activeMatchId(ip) })

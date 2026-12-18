@@ -1,4 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NetWatch wh_cell_dark: dark inner card, thin subtle border -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#00000000" />
-    <corners android:radius="14dp" />
+    <solid android:color="#09FFFFFF" />
+    <stroke android:width="1dp" android:color="#12FFFFFF" />
+    <corners android:radius="13dp" />
 </shape>

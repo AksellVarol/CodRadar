@@ -3,11 +3,8 @@ package com.aksell.codradar.engine
 import android.content.Context
 import com.aksell.codradar.db.CodDb
 import com.aksell.codradar.db.ServerRow
-import com.aksell.codradar.geo.OnlineGeo
 import com.aksell.codradar.ping.PingScheduler
 import com.aksell.codradar.widget.Widgets
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Glue between the native flow dump, the [Classifier] and the database.
@@ -17,21 +14,19 @@ import java.util.concurrent.atomic.AtomicLong
 class Engine(private val ctx: Context, private val pings: PingScheduler?) {
     private val db = CodDb.get(ctx)
     private val asn = Bundled.asnTable(ctx)
-    private val lookup = Bundled.lookup(ctx)
     val classifier = Classifier(asnOf = { ip -> asn.lookup(ip)?.asn ?: db.server(ip)?.asn })
 
     private val matchIds = HashMap<String, Long>()                 // session key -> matches.id
     private val pending = HashMap<String, MutableList<ClassifierEvent>>()  // events before confirmation
     private val lastProgressWrite = HashMap<String, Long>()
-    private val geoPool = Executors.newSingleThreadExecutor()
-    private val geoTried = HashSet<String>()
-    private val lastGeoMs = AtomicLong(0)
     private val log = ArrayDeque<String>()
     private val dnsNames = HashMap<String, String>()
     @Volatile var lastStats: NativeStats? = null
         private set
 
-    var onlineGeoEnabled = true
+    var onlineGeoEnabled: Boolean
+        get() = GeoResolver.onlineEnabled
+        set(v) { GeoResolver.onlineEnabled = v }
 
     fun activeMatchId(ip: String): Long? = synchronized(this) {
         classifier.openSessions().firstOrNull { it.serverIp == ip }?.let { matchIds[it.key] }
@@ -121,26 +116,10 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
         }
     }
 
-    /** Offline location first; online (ip-api, cached) only when offline data cannot place the IP. */
+    /** ASN hint, then location: offline at once, online (with fallbacks, cached) in the background. */
     private fun ensureLocation(ip: String) {
-        val row = db.server(ip)
         asn.lookup(ip)?.let { db.setAsnIfMissing(ip, it.asn) }
-        if (row?.country != null) return
-        val loc = lookup.lookup(ip)
-        if (loc != null) { db.setLocation(ip, loc); return }
-        if (!onlineGeoEnabled || !lookup.needsOnline(ip) || !geoTried.add(ip)) return
-        geoPool.execute {
-            // ip-api free tier allows 45 req/min: keep >= 1.5 s between calls
-            val wait = 1500 - (System.currentTimeMillis() - lastGeoMs.get())
-            if (wait > 0) Thread.sleep(wait)
-            lastGeoMs.set(System.currentTimeMillis())
-            val r = OnlineGeo.fetch(ip)
-            if (r != null) {
-                db.putGeo(ip, r, System.currentTimeMillis())
-                db.setLocation(ip, r)
-                Widgets.refresh(ctx)
-            } else synchronized(this) { geoTried.remove(ip) }  // retry on a later sighting
-        }
+        GeoResolver.ensure(ctx, ip)
     }
 
     private fun note(s: String) {
@@ -187,7 +166,6 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
             }
             matchIds.clear()
         }
-        geoPool.shutdown()
         Widgets.refresh(ctx)
     }
 }

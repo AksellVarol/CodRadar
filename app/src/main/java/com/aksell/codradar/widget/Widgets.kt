@@ -8,6 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
@@ -27,7 +30,9 @@ import java.time.ZoneId
  * Home-screen widgets (approved design, widgets.html):
  *  - ServerListWidget (4x4): scrollable list of EVERY match server with its own ping,
  *    "جدید" badge for new servers, current match server highlighted;
- *  - CompactWidget (4x2): top 3 rows and a "+N" pill.
+ *  - CompactWidget (4x2, resizable): as many rows as its height holds, then a "+N" pill.
+ *    Android 12+: one RemoteViews per row-count breakpoint (size map; the launcher picks the
+ *    largest that fits). Older: the row count comes from the widget's reported max height.
  * Header: CodRadar · last ping time + refresh · capture switch.
  * A server detected as a new match server appears automatically: the engine calls [refresh].
  */
@@ -41,7 +46,7 @@ object Widgets {
             val ids = try { mgr.getAppWidgetIds(ComponentName(ctx, cls)) } catch (e: Exception) { IntArray(0) }
             if (ids.isEmpty()) continue
             val compact = cls == CompactWidget::class.java
-            for (id in ids) mgr.updateAppWidget(id, views(ctx, id, compact, data))
+            for (id in ids) mgr.updateAppWidget(id, if (compact) compactViews(ctx, mgr.getAppWidgetOptions(id), data) else views(ctx, id, false, data))
             if (!compact) {
                 @Suppress("DEPRECATION")
                 mgr.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
@@ -80,26 +85,45 @@ object Widgets {
     }
 
     fun views(ctx: Context, widgetId: Int, compact: Boolean, data: Data = load(ctx)): RemoteViews {
-        val rv = RemoteViews(ctx.packageName, if (compact) R.layout.widget_compact else R.layout.widget_list)
+        if (compact) return compactViewsFor(ctx, WidgetLogic.COMPACT_ROWS, data)
+        val rv = RemoteViews(ctx.packageName, R.layout.widget_list)
         header(ctx, rv, data)
-        if (!compact) {
-            val svc = Intent(ctx, WidgetRowsService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-            svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
-            @Suppress("DEPRECATION")
-            rv.setRemoteAdapter(R.id.widget_list, svc)
-            rv.setEmptyView(R.id.widget_list, R.id.widget_empty)
-            rv.setPendingIntentTemplate(R.id.widget_list,
-                PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
-        } else {
-            val (top, more) = WidgetLogic.compact(data.rows)
-            rv.removeAllViews(R.id.widget_rows)
-            for (r in top) rv.addView(R.id.widget_rows, row(ctx, r, true))
-            rv.setViewVisibility(R.id.widget_more, if (more > 0) View.VISIBLE else View.GONE)
-            rv.setTextViewText(R.id.widget_more, "+" + Fa.num(more))
-            rv.setViewVisibility(R.id.widget_empty, if (top.isEmpty()) View.VISIBLE else View.GONE)
-            val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            rv.setOnClickPendingIntent(R.id.widget_rows, open)
+        val svc = Intent(ctx, WidgetRowsService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
+        @Suppress("DEPRECATION")
+        rv.setRemoteAdapter(R.id.widget_list, svc)
+        rv.setEmptyView(R.id.widget_list, R.id.widget_empty)
+        rv.setPendingIntentTemplate(R.id.widget_list,
+            PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+        return rv
+    }
+
+    /** Compact widget that fills its height: a size map on Android 12+, else rows from the reported height. */
+    fun compactViews(ctx: Context, options: Bundle?, data: Data = load(ctx)): RemoteViews {
+        if (Build.VERSION.SDK_INT >= 31) {
+            val map = LinkedHashMap<SizeF, RemoteViews>()
+            for (n in 1..WidgetLogic.COMPACT_MAX_ROWS)
+                map[SizeF(40f, WidgetLogic.compactHeightFor(n))] = compactViewsFor(ctx, n, data)
+            return RemoteViews(map)
         }
+        val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+        val n = if (h > 0) WidgetLogic.compactRowsFor(h.toFloat()) else WidgetLogic.COMPACT_ROWS
+        return compactViewsFor(ctx, n, data)
+    }
+
+    /** Compact widget with room for [capacity] rows. A full widget stretches its rows to the bottom edge. */
+    fun compactViewsFor(ctx: Context, capacity: Int, data: Data = load(ctx)): RemoteViews {
+        val rv = RemoteViews(ctx.packageName, R.layout.widget_compact)
+        header(ctx, rv, data)
+        val (top, more) = WidgetLogic.compact(data.rows, capacity)
+        val fill = top.size >= capacity
+        rv.removeAllViews(R.id.widget_rows)
+        for (r in top) rv.addView(R.id.widget_rows, row(ctx, r, true, fill))
+        rv.setViewVisibility(R.id.widget_more, if (more > 0) View.VISIBLE else View.GONE)
+        rv.setTextViewText(R.id.widget_more, "+" + Fa.num(more))
+        rv.setViewVisibility(R.id.widget_empty, if (top.isEmpty()) View.VISIBLE else View.GONE)
+        val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        rv.setOnClickPendingIntent(R.id.widget_rows, open)
         return rv
     }
 
@@ -111,16 +135,17 @@ object Widgets {
         return s
     }
 
-    fun row(ctx: Context, r: WidgetLogic.Row, compact: Boolean): RemoteViews {
-        val v = RemoteViews(ctx.packageName, if (compact) R.layout.widget_row_compact else R.layout.widget_row)
+    fun row(ctx: Context, r: WidgetLogic.Row, compact: Boolean, fill: Boolean = false): RemoteViews {
+        val layout = when { !compact -> R.layout.widget_row; fill -> R.layout.widget_row_compact_fill; else -> R.layout.widget_row_compact }
+        val v = RemoteViews(ctx.packageName, layout)
         v.setTextViewText(R.id.row_flag, r.flag)
         v.setTextViewText(R.id.row_place, r.place)
         v.setViewVisibility(R.id.row_new, if (r.isNew) View.VISIBLE else View.GONE)
         v.setTextViewText(R.id.row_ip, r.ip)
         v.setTextViewText(R.id.row_plays, r.playsText)
         v.setTextViewText(R.id.row_ping, pingSpan(r))
-        v.setTextColor(R.id.row_ping, r.color.argb)
-        v.setInt(R.id.row_dot, "setColorFilter", r.color.argb)
+        v.setTextColor(R.id.row_ping, r.color.widgetArgb)
+        v.setInt(R.id.row_dot, "setColorFilter", r.color.widgetArgb)
         v.setInt(R.id.row_root, "setBackgroundResource", if (r.isCurrent) R.drawable.row_current else R.drawable.row_plain)
         return v
     }
@@ -139,6 +164,11 @@ open class ServerListWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         Widgets.refresh(context)
         if (!CaptureService.running) Widgets.pingAndRefresh(context, this)  // while capturing, the service pings
+    }
+
+    /** Resized on the home screen: redraw so the compact widget's row count follows its height. */
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
+        Widgets.refresh(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {

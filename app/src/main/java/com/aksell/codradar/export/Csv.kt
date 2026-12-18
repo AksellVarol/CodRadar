@@ -65,9 +65,10 @@ class CsvExport(private val zone: ZoneId) {
         time(s.firstSeenMs), time(s.lastSeenMs), time(s.firstMatchMs), time(s.lastMatchMs), s.matchCount, s.lastPort,
         s.lastPingMs, time(s.lastPingAtMs), s.lastProbeRttMs)
 
-    private fun matchCells(m: MatchRow, server: ServerRow?) = listOf(m.id, m.serverIp, m.serverPort, server?.country, server?.city,
+    private fun matchCells(m: MatchRow, server: ServerRow?) = com.aksell.codradar.geo.Backfill.place(m, server).let { p -> listOf(m.id, m.serverIp, m.serverPort,
+        p.country, p.city,
         time(m.startMs), time(m.endMs), m.endMs?.let { (it - m.startMs) / 1000 }, m.bytesOut, m.bytesIn, m.pktsOut, m.pktsIn,
-        m.flows, m.reconnects, m.lagSpikes, m.maxGapMs, m.confidence, m.status, m.hostname, m.startMs, m.endMs)
+        m.flows, m.reconnects, m.lagSpikes, m.maxGapMs, m.confidence, m.status, m.hostname, m.startMs, m.endMs) }
 
     private fun pingCells(p: PingRow) = listOf(p.id, p.serverIp, time(p.tsMs), p.rttMs ?: "lost", p.kind, p.matchId, p.tsMs)
 

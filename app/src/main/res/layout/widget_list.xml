@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CodRadar widget (approved design v2, widgets.html): glass card, RTL, Vazirmatn. -->
+<!-- CodRadar widget v0.1.1: NetWatch widget palette (near-black glass, hairline cards, mint accent), RTL, Vazirmatn.
+     List: every match server in a scrolling list that fills the widget at any size. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -10,50 +11,80 @@
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
     android:paddingTop="12dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="12dp">
 
+    <!-- Header (RTL): icon · CodRadar / سرورهای مسابقه · +N · time+refresh · capture switch -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="34dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp">
 
-        <TextView
+        <ImageView
+            android:id="@+id/widget_logo"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:padding="6dp"
+            android:background="@drawable/widget_logo_bg"
+            android:src="@drawable/ic_w_radar" />
+
+        <LinearLayout
             android:id="@+id/widget_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="CodRadar"
-            android:textDirection="ltr"
-            android:gravity="right|center_vertical"
-            android:fontFamily="@font/vazir"
-            android:textStyle="bold"
-            android:textColor="#FFF6F8FB"
-            android:textSize="14.5sp" />
+            android:layout_marginStart="8dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CodRadar"
+                android:textDirection="ltr"
+                android:fontFamily="@font/vazir"
+                android:textStyle="bold"
+                android:textColor="#FFEAF5EF"
+                android:textSize="13.5sp"
+                android:singleLine="true"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/widget_subtitle"
+                android:fontFamily="@font/vazir"
+                android:textColor="#57EAF5EF"
+                android:textSize="8.5sp"
+                android:singleLine="true"
+                android:includeFontPadding="false" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/widget_refresh"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="24dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:padding="4dp">
+            android:background="@drawable/widget_chip"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
 
             <TextView
                 android:id="@+id/widget_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/vazir"
-                android:textColor="#FF9AA3B2"
-                android:textSize="11sp" />
+                android:textColor="#8CEAF5EF"
+                android:textSize="10.5sp"
+                android:includeFontPadding="false" />
 
             <ImageView
                 android:layout_width="12dp"
                 android:layout_height="12dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="5dp"
                 android:src="@drawable/ic_refresh" />
         </LinearLayout>
 
@@ -68,18 +99,19 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:layout_marginTop="6dp">
 
         <ListView
             android:id="@+id/widget_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:divider="@null"
-            android:dividerHeight="2dp"
-            android:scrollbarStyle="outsideOverlay"
+            android:dividerHeight="4dp"
+            android:scrollbars="none"
             android:fadingEdge="vertical"
             android:requiresFadingEdge="vertical"
-            android:fadingEdgeLength="40dp" />
+            android:fadingEdgeLength="32dp" />
 
         <TextView
             android:id="@+id/widget_empty"
@@ -88,7 +120,7 @@
             android:gravity="center"
             android:fontFamily="@font/vazir"
             android:text="@string/widget_empty"
-            android:textColor="#FF8A93A3"
+            android:textColor="#8CEAF5EF"
             android:textSize="12sp" />
     </FrameLayout>
 </LinearLayout>

@@ -17,8 +17,8 @@ android {
         applicationId = "com.aksell.codradar"
         minSdk = 26          // Ali's Galaxy A52s runs Android 13/14; 26 keeps java.time & NotificationChannel
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         ndk {
             // -Pcodradar.x86 builds an x86_64-only APK for CI emulator screenshots
@@ -66,6 +66,14 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    // -Pcodradar.shots adds a CI-only widget preview host (src/shots) to the debug build; never set for the delivered APK.
+    if (project.hasProperty("codradar.shots")) {
+        sourceSets.getByName("debug") {
+            java.srcDir("src/shots/java")
+            manifest.srcFile("src/shots/AndroidManifest.xml")
+        }
     }
 
     testOptions {

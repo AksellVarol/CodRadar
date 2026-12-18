@@ -7,7 +7,7 @@ data class ServerRow(
     val role: String,              // "match" | "probe" | "known"
     val country: String?,
     val city: String?,
-    val locSource: String?,        // exact | subnet24 | online | unknown
+    val locSource: String?,        // exact | subnet24 | inferred | online | unknown
     val asn: String?,
     val hostname: String?,
     val firstSeenMs: Long,
@@ -45,7 +45,11 @@ data class MatchRow(
     val confidence: String,
     val status: String,            // "active" | "ended"
     val hostname: String?,
-    val sessionKey: String
+    val sessionKey: String,
+    // v0.1.1 (DB v2): location of the server, copied onto the match and backfilled
+    val country: String? = null,
+    val city: String? = null,
+    val locSource: String? = null
 )
 
 data class PingRow(

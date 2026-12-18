@@ -63,6 +63,9 @@ object ScreenLogic {
 
     // ------------------------------------------------------------------ history tab
 
+    /** Where a match was played: its server's current location, else the match's own copy (DB v2). */
+    fun matchPlace(m: MatchRow, s: ServerRow?) = com.aksell.codradar.geo.Backfill.place(m, s)
+
     enum class Tone { OK, WARN, BAD, NEUTRAL }
 
     data class Tag(val text: String, val tone: Tone)

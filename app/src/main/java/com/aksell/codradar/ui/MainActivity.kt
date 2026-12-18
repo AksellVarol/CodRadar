@@ -31,6 +31,7 @@ import com.aksell.codradar.db.DisconnectRow
 import com.aksell.codradar.db.MatchRow
 import com.aksell.codradar.db.ServerRow
 import com.aksell.codradar.engine.Bundled
+import com.aksell.codradar.engine.GeoResolver
 import com.aksell.codradar.engine.Engine
 import com.aksell.codradar.export.Exporter
 import com.aksell.codradar.ui.Glass.dp
@@ -97,7 +98,7 @@ class MainActivity : Activity() {
         applyInsets()
 
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9)
-        io.execute { try { Bundled.seed(this); Widgets.refresh(this) } catch (e: Exception) { } }
+        io.execute { try { Bundled.seed(this); Widgets.refresh(this); GeoResolver.start(this) } catch (e: Exception) { } }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -368,7 +369,7 @@ class MainActivity : Activity() {
             val (f, flp) = flagView(Places.flag(d.server?.country), 24f, 10f)
             addView(f, flp)
             addView(Glass.column(this@MainActivity).apply {
-                addView(Glass.text(this@MainActivity, Places.city(d.server?.city, d.server?.country), 21f, Glass.INK, true))
+                addView(Glass.text(this@MainActivity, Places.city(d.server?.city, d.server?.country, d.server?.locSource), 21f, Glass.INK, true))
                 addView(Glass.ltr(this@MainActivity, "$ip : $port", 11f).apply { setPadding(0, dp(this@MainActivity, 3f), 0, 0) })
             })
         }, Glass.lp().apply { topMargin = dp(this@MainActivity, 8f) })
@@ -521,11 +522,12 @@ class MainActivity : Activity() {
     private fun historyRow(m: MatchRow, d: HistoryData): View = Glass.row(this).apply {
         setPadding(0, dp(this@MainActivity, 12f), 0, dp(this@MainActivity, 12f))
         val s = d.servers[m.serverIp]
+        val loc = ScreenLogic.matchPlace(m, s)
         addView(Glass.text(this@MainActivity, Fa.hm(m.startMs, zone), 15f, Glass.TIME, true), LinearLayout.LayoutParams(dp(this@MainActivity, 52f), -2))
-        val (f, flp) = flagView(Places.flag(s?.country), 20f, 10f)
+        val (f, flp) = flagView(Places.flag(loc.country), 20f, 10f)
         addView(f, flp)
         addView(Glass.column(this@MainActivity).apply {
-            addView(Glass.text(this@MainActivity, Places.city(s?.city, s?.country), 14.5f, Glass.INK, true))
+            addView(Glass.text(this@MainActivity, Places.city(loc.city, loc.country, loc.locSource), 14.5f, Glass.INK, true))
             addView(Glass.ltr(this@MainActivity, m.serverIp, 11f).apply { setPadding(0, dp(this@MainActivity, 3f), 0, 0) })
         }, Glass.lp(0, -2, 1f))
         val tag = ScreenLogic.tag(m, d.discs[m.id].orEmpty())
