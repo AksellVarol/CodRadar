@@ -45,9 +45,8 @@
 
     <TextView
         android:id="@+id/row_ip"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
         android:layout_marginStart="8dp"
         android:maxLines="1"
         android:textDirection="ltr"
@@ -57,8 +56,11 @@
 
     <TextView
         android:id="@+id/row_plays"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="start"
+        android:maxLines="1"
         android:layout_marginStart="7dp"
         android:fontFamily="@font/vazir"
         android:textColor="#FF9AA3B2"
