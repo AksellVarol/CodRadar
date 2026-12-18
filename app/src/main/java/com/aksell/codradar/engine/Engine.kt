@@ -151,7 +151,14 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
         }
     }
 
-    /** Live text for the temporary debug screen (taken under the engine lock). */
+    data class OpenSession(val serverIp: String, val port: Int, val confirmed: Boolean, val startMs: Long, val matchId: Long?)
+
+    /** Open match sessions (taken under the engine lock), for the Live screen. */
+    @Synchronized
+    fun openSessions(): List<OpenSession> =
+        classifier.openSessions().map { OpenSession(it.serverIp, it.port, it.confirmed, it.startMs, matchIds[it.key]) }
+
+    /** Live text for diagnostics (taken under the engine lock). */
     @Synchronized
     fun debugText(): String {
         val sb = StringBuilder()

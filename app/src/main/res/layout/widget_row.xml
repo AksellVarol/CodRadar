@@ -1,42 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TEMPORARY row layout (phase 1). -->
+<!-- 4x4 list row: flag · city (+جدید) / ip · N بار · ping ms · dot -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/row_root"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="40dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingTop="3dp"
-    android:paddingBottom="3dp">
-
-    <ImageView
-        android:id="@+id/row_dot"
-        android:layout_width="10dp"
-        android:layout_height="10dp"
-        android:layout_marginEnd="6dp"
-        android:src="@android:drawable/presence_online" />
+    android:layoutDirection="rtl"
+    android:background="@drawable/row_plain"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
 
     <TextView
-        android:id="@+id/row_place"
+        android:id="@+id/row_flag"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="9dp"
+        android:textSize="18sp" />
+
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textColor="#FFFFFFFF"
-        android:textSize="12sp" />
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/row_ip"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="6dp"
-        android:textColor="#99FFFFFF"
-        android:textSize="10sp" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/row_place"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:fontFamily="@font/vazir"
+                android:textStyle="bold"
+                android:textColor="#FFF6F8FB"
+                android:textSize="13sp"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/row_new"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/pill_new"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:fontFamily="@font/vazir"
+                android:text="@string/badge_new"
+                android:textColor="#FFFFB84D"
+                android:textSize="9sp"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/row_ip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textDirection="ltr"
+                android:textColor="#FF8A93A3"
+                android:textSize="10sp"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/row_plays"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:fontFamily="@font/vazir"
+                android:textColor="#FF9AA3B2"
+                android:textSize="10sp"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/row_ping"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:minWidth="50dp"
+        android:gravity="end"
+        android:fontFamily="@font/vazir"
         android:textStyle="bold"
-        android:textSize="12sp" />
+        android:textSize="15sp" />
+
+    <ImageView
+        android:id="@+id/row_dot"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginStart="8dp"
+        android:src="@drawable/dot" />
 </LinearLayout>

@@ -221,6 +221,45 @@ class CodDb private constructor(context: Context) :
         return c.use { cur -> generateSequence { if (cur.moveToNext()) discOf(cur) else null }.toList() }
     }
 
+    // ------------------------------------------------------------------ screen queries
+
+    fun activeMatch(): MatchRow? =
+        readableDatabase.rawQuery("SELECT * FROM matches WHERE status='active' ORDER BY start_ms DESC LIMIT 1", null).use { if (it.moveToFirst()) matchOf(it) else null }
+
+    fun latestMatch(): MatchRow? =
+        readableDatabase.rawQuery("SELECT * FROM matches ORDER BY start_ms DESC LIMIT 1", null).use { if (it.moveToFirst()) matchOf(it) else null }
+
+    fun matchCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM matches", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
+    /** Newest-first ICMP samples of one server (lost ones included, rtt null). */
+    fun recentPings(ip: String, limit: Int): List<PingRow> =
+        readableDatabase.rawQuery("SELECT * FROM ping_samples WHERE server_ip=? AND kind='icmp' ORDER BY ts DESC LIMIT $limit", arrayOf(ip))
+            .use { c -> generateSequence { if (c.moveToNext()) pingOf(c) else null }.toList() }
+
+    /** Average answered ICMP ping per server since [sinceMs]. */
+    fun avgPingSince(sinceMs: Long): Map<String, Double> =
+        readableDatabase.rawQuery("SELECT server_ip, AVG(rtt_ms) FROM ping_samples WHERE kind='icmp' AND rtt_ms IS NOT NULL AND ts>=? GROUP BY server_ip", arrayOf(sinceMs.toString()))
+            .use { c -> generateSequence { if (c.moveToNext()) c.getString(0) to c.getDouble(1) else null }.toMap() }
+
+    /** Answered ICMP RTTs of the given matches. */
+    fun rttsByMatch(ids: Collection<Long>): Map<Long, List<Double>> {
+        if (ids.isEmpty()) return emptyMap()
+        val out = HashMap<Long, MutableList<Double>>()
+        readableDatabase.rawQuery("SELECT match_id, rtt_ms FROM ping_samples WHERE kind='icmp' AND rtt_ms IS NOT NULL AND match_id IN (${ids.joinToString(",")})", null).use { c ->
+            while (c.moveToNext()) out.getOrPut(c.getLong(0)) { ArrayList() }.add(c.getDouble(1))
+        }
+        return out
+    }
+
+    fun matchesPage(limit: Int): List<MatchRow> =
+        readableDatabase.rawQuery("SELECT * FROM matches ORDER BY start_ms DESC LIMIT $limit", null).use { c -> generateSequence { if (c.moveToNext()) matchOf(c) else null }.toList() }
+
+    fun disconnectsFor(ids: Collection<Long>): Map<Long, List<DisconnectRow>> {
+        if (ids.isEmpty()) return emptyMap()
+        return readableDatabase.rawQuery("SELECT * FROM disconnects WHERE match_id IN (${ids.joinToString(",")}) ORDER BY ts", null)
+            .use { c -> generateSequence { if (c.moveToNext()) discOf(c) else null }.toList() }.groupBy { it.matchId!! }
+    }
+
     // ------------------------------------------------------------------ geo cache
 
     fun cachedGeo(ip: String): Location? =

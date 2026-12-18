@@ -79,22 +79,37 @@ class MiscTest {
         assertEquals(WidgetLogic.PingColor.GREY, WidgetLogic.pingColor(null))
     }
 
-    private fun srv(ip: String, role: String, lastMatch: Long?, firstMatch: Long?, ping: Double?, pingAt: Long?) =
-        ServerRow(ip, role, "X", "City$ip", "exact", null, null, 0, 0, firstMatch, lastMatch, if (lastMatch != null) 1 else 0, 7900, ping, pingAt, null)
+    private fun srv(ip: String, role: String, lastMatch: Long?, firstMatch: Long?, ping: Double?, pingAt: Long?, count: Int = if (lastMatch != null) 1 else 0) =
+        ServerRow(ip, role, "Germany", "Frankfurt am Main", "exact", null, null, 0, 0, firstMatch, lastMatch, count, 7900, ping, pingAt, null)
 
-    @Test fun widgetRowsListEveryMatchServerNewestFirst() {
+    @Test fun widgetRowsListEveryMatchServer() {
         val now = 10L * 24 * 3600 * 1000
         val rows = WidgetLogic.rows(listOf(
             srv("1.1.1.1", "match", null, null, 50.0, now - 1000),
             srv("2.2.2.2", "probe", now, now, 50.0, now),
-            srv("3.3.3.3", "match", now - 1000, now - 1000, 130.0, now - 1000),
-            srv("4.4.4.4", "match", now - 5 * 24 * 3600 * 1000L, now - 5 * 24 * 3600 * 1000L, 90.0, now - 7 * 3600 * 1000L)
+            srv("3.3.3.3", "match", now - 1000, now - 1000, 130.0, now - 1000, count = 1),
+            srv("4.4.4.4", "match", now - 5 * 24 * 3600 * 1000L, now - 5 * 24 * 3600 * 1000L, 90.0, now - 7 * 3600 * 1000L, count = 9)
         ), now)
-        assertEquals(listOf("3.3.3.3", "4.4.4.4", "1.1.1.1"), rows.map { it.ip })
-        assertTrue(rows[0].isNew); assertFalse(rows[1].isNew); assertFalse(rows[2].isNew)
-        assertEquals(WidgetLogic.PingColor.RED, rows[0].color)
-        assertEquals("stale ping is grey", WidgetLogic.PingColor.GREY, rows[1].color)
-        assertEquals("50 ms", rows[2].pingText)
+        assertEquals("probe servers are not listed; most played first", listOf("4.4.4.4", "3.3.3.3", "1.1.1.1"), rows.map { it.ip })
+        assertFalse(rows[0].isNew); assertTrue(rows[1].isNew); assertFalse(rows[2].isNew)
+        assertEquals(WidgetLogic.PingColor.RED, rows[1].color)
+        assertEquals("stale ping is grey", WidgetLogic.PingColor.GREY, rows[0].color)
+        assertEquals("—", rows[0].pingText)
+        assertEquals("۵۰", rows[2].pingText)
+        assertEquals("۹ بار", rows[0].playsText)
+        assertEquals("فرانکفورت", rows[0].place)
+        assertEquals("\uD83C\uDDE9\uD83C\uDDEA", rows[0].flag)
+    }
+
+    @Test fun widgetCurrentServerFirstAndCompactTop3() {
+        val now = 10L * 24 * 3600 * 1000
+        val list = (1..7).map { srv("9.9.9.$it", "match", now - it * 1000L, now - 9 * 24 * 3600 * 1000L, 60.0, now, count = 10 - it) }
+        val rows = WidgetLogic.rows(list, now, currentIp = "9.9.9.5")
+        assertEquals("9.9.9.5", rows[0].ip)
+        assertTrue(rows[0].isCurrent)
+        val (top, more) = WidgetLogic.compact(rows)
+        assertEquals(3, top.size); assertEquals(4, more)
+        assertEquals(0, WidgetLogic.compact(rows.take(2)).second)
     }
 
     @Test fun roleNeverDowngrades() {

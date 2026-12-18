@@ -15,14 +15,17 @@
     <application
         android:allowBackup="true"
         android:label="@string/app_name"
-        android:icon="@android:drawable/ic_menu_compass"
+        android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:theme="@android:style/Theme.DeviceDefault">
+        android:theme="@android:style/Theme.Material.NoActionBar">
 
-        <!-- TEMPORARY debug screen (phase 1). The designed UI comes after mockup approval. -->
+        <!-- Main screen: approved glass design (Persian, RTL), tabs زنده / سرورها / تاریخچه -->
         <activity
-            android:name=".debug.DebugActivity"
-            android:exported="true">
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustNothing">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -45,9 +48,10 @@
         <receiver
             android:name=".widget.ServerListWidget"
             android:exported="false"
-            android:label="CodRadar servers">
+            android:label="@string/widget_list_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.aksell.codradar.WIDGET_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -57,7 +61,7 @@
         <receiver
             android:name=".widget.CompactWidget"
             android:exported="false"
-            android:label="CodRadar compact">
+            android:label="@string/widget_compact_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

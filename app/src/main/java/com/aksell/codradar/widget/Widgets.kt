@@ -7,54 +7,130 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.net.VpnService
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.aksell.codradar.R
+import com.aksell.codradar.capture.CaptureService
 import com.aksell.codradar.db.CodDb
-import com.aksell.codradar.debug.DebugActivity
+import com.aksell.codradar.db.ServerRow
 import com.aksell.codradar.ping.PingScheduler
+import com.aksell.codradar.ui.Fa
+import com.aksell.codradar.ui.MainActivity
+import java.time.ZoneId
 
 /**
- * Home-screen widgets (TEMPORARY layouts until Ali approves the design):
- *  - ServerListWidget (4x4): scrollable list of every match server with its ping;
- *  - CompactWidget (4x2): the same list in a smaller cell.
- * Both read the database through [WidgetLogic.rows]; a server detected as a new match
- * server appears automatically because the engine calls [Widgets.refresh].
+ * Home-screen widgets (approved design, widgets.html):
+ *  - ServerListWidget (4x4): scrollable list of EVERY match server with its own ping,
+ *    "جدید" badge for new servers, current match server highlighted;
+ *  - CompactWidget (4x2): top 3 rows and a "+N" pill.
+ * Header: CodRadar · last ping time + refresh · capture switch.
+ * A server detected as a new match server appears automatically: the engine calls [refresh].
  */
 object Widgets {
+    const val ACTION_REFRESH = "com.aksell.codradar.WIDGET_REFRESH"
+
     fun refresh(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx) ?: return
+        val data = load(ctx)
         for (cls in listOf(ServerListWidget::class.java, CompactWidget::class.java)) {
-            val ids = mgr.getAppWidgetIds(ComponentName(ctx, cls))
+            val ids = try { mgr.getAppWidgetIds(ComponentName(ctx, cls)) } catch (e: Exception) { IntArray(0) }
             if (ids.isEmpty()) continue
-            for (id in ids) mgr.updateAppWidget(id, views(ctx, id, cls == CompactWidget::class.java))
-            @Suppress("DEPRECATION")
-            mgr.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
+            val compact = cls == CompactWidget::class.java
+            for (id in ids) mgr.updateAppWidget(id, views(ctx, id, compact, data))
+            if (!compact) {
+                @Suppress("DEPRECATION")
+                mgr.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
+            }
         }
     }
 
-    fun views(ctx: Context, widgetId: Int, compact: Boolean): RemoteViews {
-        val rv = RemoteViews(ctx.packageName, if (compact) R.layout.widget_compact else R.layout.widget_list)
-        val svc = Intent(ctx, WidgetRowsService::class.java)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-            .putExtra(WidgetRowsService.EXTRA_COMPACT, compact)
-        svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
-        @Suppress("DEPRECATION")
-        rv.setRemoteAdapter(R.id.widget_list, svc)
-        rv.setEmptyView(R.id.widget_list, R.id.widget_empty)
-        val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, DebugActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    class Data(val rows: List<WidgetLogic.Row>, val lastPingAt: Long?)
+
+    fun load(ctx: Context): Data {
+        val db = CodDb.get(ctx)
+        val now = System.currentTimeMillis()
+        val servers = db.servers(ServerRow.ROLE_MATCH)
+        val rows = WidgetLogic.rows(servers, now, db.activeMatch()?.serverIp)
+        return Data(rows, servers.mapNotNull { it.lastPingAtMs }.maxOrNull())
+    }
+
+    private fun header(ctx: Context, rv: RemoteViews, data: Data) {
+        rv.setTextViewText(R.id.widget_time, data.lastPingAt?.let { Fa.hm(it, ZoneId.systemDefault()) } ?: "—")
+        val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         rv.setOnClickPendingIntent(R.id.widget_title, open)
-        val count = CodDb.get(ctx).servers(com.aksell.codradar.db.ServerRow.ROLE_MATCH).size
-        rv.setTextViewText(R.id.widget_title, "CodRadar · $count")
+
+        val refresh = PendingIntent.getBroadcast(ctx, 2,
+            Intent(ctx, ServerListWidget::class.java).setAction(ACTION_REFRESH), PendingIntent.FLAG_IMMUTABLE)
+        rv.setOnClickPendingIntent(R.id.widget_refresh, refresh)
+
+        val on = CaptureService.running
+        rv.setImageViewResource(R.id.widget_toggle, if (on) R.drawable.toggle_on else R.drawable.toggle_off)
+        val toggle = when {
+            on -> PendingIntent.getService(ctx, 3, Intent(ctx, CaptureService::class.java).setAction(CaptureService.ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+            VpnService.prepare(ctx) == null -> PendingIntent.getForegroundService(ctx, 4,
+                Intent(ctx, CaptureService::class.java).setAction(CaptureService.ACTION_START), PendingIntent.FLAG_IMMUTABLE)
+            else -> open  // VPN permission not granted yet: the app asks for it
+        }
+        rv.setOnClickPendingIntent(R.id.widget_toggle, toggle)
+    }
+
+    fun views(ctx: Context, widgetId: Int, compact: Boolean, data: Data = load(ctx)): RemoteViews {
+        val rv = RemoteViews(ctx.packageName, if (compact) R.layout.widget_compact else R.layout.widget_list)
+        header(ctx, rv, data)
+        if (!compact) {
+            val svc = Intent(ctx, WidgetRowsService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
+            @Suppress("DEPRECATION")
+            rv.setRemoteAdapter(R.id.widget_list, svc)
+            rv.setEmptyView(R.id.widget_list, R.id.widget_empty)
+            rv.setPendingIntentTemplate(R.id.widget_list,
+                PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+        } else {
+            val (top, more) = WidgetLogic.compact(data.rows)
+            rv.removeAllViews(R.id.widget_rows)
+            for (r in top) rv.addView(R.id.widget_rows, row(ctx, r, true))
+            rv.setViewVisibility(R.id.widget_more, if (more > 0) View.VISIBLE else View.GONE)
+            rv.setTextViewText(R.id.widget_more, "+" + Fa.num(more))
+            rv.setViewVisibility(R.id.widget_empty, if (top.isEmpty()) View.VISIBLE else View.GONE)
+            val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            rv.setOnClickPendingIntent(R.id.widget_rows, open)
+        }
         return rv
     }
 
-    /** Periodic widget update (updatePeriodMillis): one ping round, then redraw. */
-    fun onPeriodic(ctx: Context, provider: AppWidgetProvider) {
+    /** "۶۸ms" with a smaller "ms". */
+    fun pingSpan(r: WidgetLogic.Row): CharSequence {
+        if (r.ping == null) return "—"
+        val s = SpannableString(r.pingText + "ms")
+        s.setSpan(RelativeSizeSpan(0.63f), r.pingText.length, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return s
+    }
+
+    fun row(ctx: Context, r: WidgetLogic.Row, compact: Boolean): RemoteViews {
+        val v = RemoteViews(ctx.packageName, if (compact) R.layout.widget_row_compact else R.layout.widget_row)
+        v.setTextViewText(R.id.row_flag, r.flag)
+        v.setTextViewText(R.id.row_place, r.place)
+        v.setViewVisibility(R.id.row_new, if (r.isNew) View.VISIBLE else View.GONE)
+        v.setTextViewText(R.id.row_ip, r.ip)
+        v.setTextViewText(R.id.row_plays, r.playsText)
+        v.setTextViewText(R.id.row_ping, pingSpan(r))
+        v.setTextColor(R.id.row_ping, r.color.argb)
+        v.setInt(R.id.row_dot, "setColorFilter", r.color.argb)
+        v.setInt(R.id.row_root, "setBackgroundResource", if (r.isCurrent) R.drawable.row_current else R.drawable.row_plain)
+        return v
+    }
+
+    /** Periodic widget update (updatePeriodMillis) or the refresh button: one ping round, then redraw. */
+    fun pingAndRefresh(ctx: Context, provider: AppWidgetProvider) {
         val pending = provider.goAsync()
         Thread {
             try { PingScheduler.pingAllOnce(ctx) } catch (e: Throwable) { }
-            finally { refresh(ctx); pending.finish() }
+            finally { try { refresh(ctx) } finally { pending.finish() } }
         }.start()
     }
 }
@@ -62,35 +138,31 @@ object Widgets {
 open class ServerListWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         Widgets.refresh(context)
-        Widgets.onPeriodic(context, this)
+        if (!CaptureService.running) Widgets.pingAndRefresh(context, this)  // while capturing, the service pings
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Widgets.ACTION_REFRESH) Widgets.pingAndRefresh(context, this)
+        else super.onReceive(context, intent)
     }
 }
 
 class CompactWidget : ServerListWidget()
 
 class WidgetRowsService : RemoteViewsService() {
-    companion object { const val EXTRA_COMPACT = "compact" }
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
 
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        Factory(applicationContext, intent.getBooleanExtra(EXTRA_COMPACT, false))
-
-    private class Factory(val ctx: Context, val compact: Boolean) : RemoteViewsFactory {
+    private class Factory(val ctx: Context) : RemoteViewsFactory {
         private var rows: List<WidgetLogic.Row> = emptyList()
 
         override fun onCreate() {}
-        override fun onDataSetChanged() {
-            rows = WidgetLogic.rows(CodDb.get(ctx).servers(), System.currentTimeMillis())
-        }
+        override fun onDataSetChanged() { rows = Widgets.load(ctx).rows }
         override fun onDestroy() {}
         override fun getCount() = rows.size
         override fun getViewAt(position: Int): RemoteViews {
             val r = rows.getOrNull(position) ?: return RemoteViews(ctx.packageName, R.layout.widget_row)
-            val v = RemoteViews(ctx.packageName, R.layout.widget_row)
-            v.setTextViewText(R.id.row_place, (if (r.isNew) "● NEW  " else "") + r.place)
-            v.setTextViewText(R.id.row_ip, if (compact) "" else r.ip)
-            v.setTextViewText(R.id.row_ping, r.pingText)
-            v.setTextColor(R.id.row_ping, r.color.argb)
-            v.setInt(R.id.row_dot, "setColorFilter", r.color.argb)
+            val v = Widgets.row(ctx, r, false)
+            v.setOnClickFillInIntent(R.id.row_root, Intent())
             return v
         }
         override fun getLoadingView(): RemoteViews? = null

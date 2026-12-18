@@ -17,7 +17,8 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.util.Log
-import com.aksell.codradar.debug.DebugActivity
+import com.aksell.codradar.ui.MainActivity
+import com.aksell.codradar.widget.Widgets
 import com.aksell.codradar.db.CodDb
 import com.aksell.codradar.engine.Bundled
 import com.aksell.codradar.engine.Engine
@@ -84,7 +85,7 @@ class CaptureService : VpnService() {
         try {
             packageManager.getPackageInfo(COD_PACKAGE, 0)
         } catch (e: PackageManager.NameNotFoundException) {
-            fail("Call of Duty Mobile ($COD_PACKAGE) is not installed")
+            fail("کالاف دیوتی موبایل روی گوشی نصب نیست")
             return
         }
 
@@ -96,13 +97,13 @@ class CaptureService : VpnService() {
             .addRoute("0.0.0.0", 1)
             .addRoute("128.0.0.0", 1)
             .addDnsServer(VPN_DNS)
-            .setConfigureIntent(PendingIntent.getActivity(this, 0, Intent(this, DebugActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            .setConfigureIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
         builder.addAllowedApplication(COD_PACKAGE)
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
 
         val fd = try { builder.establish() } catch (e: Exception) { null }
         if (fd == null) {
-            fail("VPN could not be established (permission revoked or another VPN is active)")
+            fail("VPN راه نیفتاد (اجازه داده نشده یا VPN دیگری روشن است)")
             return
         }
         tun = fd
@@ -124,7 +125,7 @@ class CaptureService : VpnService() {
             try { Process.setThreadPriority(-16) } catch (e: Exception) { try { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY) } catch (e2: Exception) { } }
             val rv = try { NativeCapture.nativeRun(this, tunFd, VPN_DNS, dns, MTU) } catch (e: Throwable) { Log.e(TAG, "native loop", e); -99 }
             Log.i(TAG, "native loop exited rv=$rv")
-            if (running) { lastError = "capture loop stopped unexpectedly ($rv)"; android.os.Handler(mainLooper).post { stopCapture(); stopSelf() } }
+            if (running) { lastError = "ضبط ناگهان متوقف شد ($rv)"; android.os.Handler(mainLooper).post { stopCapture(); stopSelf() } }
         }, "codradar-tun").also { it.start() }
 
         ticker = Executors.newSingleThreadScheduledExecutor().also { t ->
@@ -134,6 +135,7 @@ class CaptureService : VpnService() {
             }, 1, 1, TimeUnit.SECONDS)
         }
         watchDns()
+        Widgets.refresh(this)
         Log.i(TAG, "capture started, dns=$dns")
     }
 
@@ -156,11 +158,12 @@ class CaptureService : VpnService() {
         try { tun?.close() } catch (e: Exception) { }
         tun = null
         stopForeground(STOP_FOREGROUND_REMOVE)
+        Widgets.refresh(this)
         Log.i(TAG, "capture stopped")
     }
 
     override fun onRevoke() {
-        lastError = "VPN revoked (another VPN started?)"
+        lastError = "VPN قطع شد (شاید VPN دیگری روشن شد)"
         stopCapture()
         stopSelf()
     }
@@ -209,16 +212,16 @@ class CaptureService : VpnService() {
 
     private fun startForegroundCompat() {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Capture", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "ضبط", NotificationManager.IMPORTANCE_LOW))
         val stopPi = PendingIntent.getService(this, 1, Intent(this, CaptureService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
-        val openPi = PendingIntent.getActivity(this, 0, Intent(this, DebugActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val openPi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setContentTitle("CodRadar")
-            .setContentText("Capturing CoD Mobile traffic")
+            .setContentText("در حال ضبط ترافیک کالاف دیوتی")
             .setOngoing(true)
             .setContentIntent(openPi)
-            .addAction(Notification.Action.Builder(null, "Stop", stopPi).build())
+            .addAction(Notification.Action.Builder(null, "توقف", stopPi).build())
             .build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(NOTIF_ID, n)
