@@ -7,6 +7,7 @@ object FlowDump {
         val gaps = ArrayList<GapEvent>()
         val dns = ArrayList<DnsName>()
         var stats: NativeStats? = null
+        val probes = ArrayList<ProbePayload>()
 
         for (line in text.split('\n')) {
             if (line.isEmpty()) continue
@@ -25,12 +26,25 @@ object FlowDump {
                     )
                     "G" -> if (p.size >= 4) gaps += GapEvent(p[1].toLong(), p[2].toLong(), p[3].toLong())
                     "D" -> if (p.size >= 3) dns += DnsName(p[1], p[2])
+                    "P" -> if (p.size >= 5) hex(p[3])?.let { probes += ProbePayload(p[1], p[2].toInt(), it, p[4].toLong()) }
                     "S" -> if (p.size >= 5) stats = NativeStats(p[1].toLong(), p[2].toInt(), p[3].toLong(), p[4].toLong())
                 }
             } catch (e: NumberFormatException) {
                 // skip malformed line
             }
         }
-        return FlowDumpResult(flows, gaps, dns, stats)
+        return FlowDumpResult(flows, gaps, dns, stats, probes)
     }
+
+    fun hex(s: String): ByteArray? {
+        if (s.length % 2 != 0 || s.isEmpty()) return null
+        val out = ByteArray(s.length / 2)
+        for (i in out.indices) {
+            val v = s.substring(2 * i, 2 * i + 2).toIntOrNull(16) ?: return null
+            out[i] = v.toByte()
+        }
+        return out
+    }
+
+    fun toHex(b: ByteArray): String = b.joinToString("") { String.format(java.util.Locale.US, "%02x", it.toInt() and 0xFF) }
 }

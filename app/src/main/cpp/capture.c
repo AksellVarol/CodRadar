@@ -121,19 +121,26 @@ static int remote2vpn(zdtun_t *zdt, zdtun_pkt_t *pkt, const zdtun_conn_t *conn) 
 static void account_cb(zdtun_t *zdt, const zdtun_pkt_t *pkt, uint8_t to_zdtun, const zdtun_conn_t *conn) {
   (void) zdt;
   cr_flow_t *f = (cr_flow_t *) zdtun_conn_get_userdata(conn);
+  int64_t now = now_ms();
   pthread_mutex_lock(&g_lock);
-  cr_flow_account(g_flows, f, to_zdtun ? 1 : 0, pkt->len, now_ms());
+  cr_flow_account(g_flows, f, to_zdtun ? 1 : 0, pkt->len, now);
+  if(to_zdtun && pkt->tuple.ipproto == IPPROTO_UDP && pkt->l7_len > 0)
+    cr_flow_payload(g_flows, f, (const uint8_t *) pkt->l7, pkt->l7_len, now);
   pthread_mutex_unlock(&g_lock);
 }
 
 static int conn_open_cb(zdtun_t *zdt, zdtun_conn_t *conn) {
   (void) zdt;
   const zdtun_5tuple_t *t = zdtun_conn_get_5tuple(conn);
-  if(t->ipver != 4) return 0;
+  cr_flow_t *f;
 
   pthread_mutex_lock(&g_lock);
-  cr_flow_t *f = cr_flow_new(g_flows, t->ipproto, t->src_ip.ip4, ntohs(t->src_port),
-                             t->dst_ip.ip4, ntohs(t->dst_port), now_ms());
+  if(t->ipver == 6)
+    f = cr_flow_new6(g_flows, t->ipproto, t->src_ip.ip6.s6_addr, ntohs(t->src_port),
+                     t->dst_ip.ip6.s6_addr, ntohs(t->dst_port), now_ms());
+  else
+    f = cr_flow_new(g_flows, t->ipproto, t->src_ip.ip4, ntohs(t->src_port),
+                    t->dst_ip.ip4, ntohs(t->dst_port), now_ms());
   pthread_mutex_unlock(&g_lock);
   zdtun_conn_set_userdata(conn, f);
   return 0; /* never block */
@@ -183,9 +190,10 @@ static int run_loop(cr_ctx_t *ctx) {
 
         if(zdtun_parse_pkt(ctx->zdt, buffer, size, &pkt) != 0) goto housekeeping;
         if(pkt.flags & ZDTUN_PKT_IS_FRAGMENT) goto housekeeping;
-        if(pkt.tuple.ipver != 4) goto housekeeping;  /* IPv4-only tunnel */
+        if(pkt.tuple.ipver != 4 && pkt.tuple.ipver != 6) goto housekeeping;
 
-        int to_vdns = (pkt.tuple.dst_ip.ip4 == ctx->vpn_dns);
+        /* the virtual DNS is IPv4 only; IPv6 packets are forwarded as they are (v0.1.2) */
+        int to_vdns = (pkt.tuple.ipver == 4) && (pkt.tuple.dst_ip.ip4 == ctx->vpn_dns);
         /* Only plain DNS over UDP is served by the virtual DNS (drops DoT 853 spam, TCP DNS) */
         if(to_vdns && !(pkt.tuple.ipproto == IPPROTO_UDP && ntohs(pkt.tuple.dst_port) == 53))
           goto housekeeping;

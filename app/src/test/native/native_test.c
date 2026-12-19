@@ -105,9 +105,41 @@ static void test_flows(void) {
   free(buf); free(t);
 }
 
+/* v0.1.2: IPv6 flows and the probe payload (P) line */
+static void test_v6_and_probes(void) {
+  cr_flows_t *t = malloc(sizeof(*t));
+  cr_flows_init(t);
+  uint8_t src6[16], dst6[16];
+  inet_pton(AF_INET6, "fd00:2:fd00:1:fd00:1:fd00:1", src6);
+  inet_pton(AF_INET6, "2402:4e00:1::7", dst6);
+  cr_flow_t *f = cr_flow_new6(t, 17, src6, 40001, dst6, 7920, 1000);
+  CHECK(f != NULL && f->ipver == 6);
+  cr_flow_account(t, f, 1, 300, 1000);
+  cr_flow_account(t, f, 0, 400, 1040);
+  char *buf = malloc(65536);
+  cr_flows_dump(t, buf, 65536, 1100);
+  CHECK(strstr(buf, "F\t1\t17\tfd00:2:fd00:1:fd00:1:fd00:1\t40001\t2402:4e00:1::7\t7920\t300\t400\t1\t1\t") != NULL);
+
+  /* first payload of a UDP 7500 flow is reported once, in hex; later payloads and other ports are not */
+  cr_flow_t *p = cr_flow_new(t, 17, inet_addr("10.215.173.1"), 50117, inet_addr("128.1.253.198"), 7500, 2000);
+  uint8_t pl[12] = {0x01,0x02,0x03,0x04,0xaa,0xbb,0xcc,0xdd,0,0,0,9};
+  cr_flow_payload(t, p, pl, 12, 2000);
+  cr_flow_payload(t, p, pl, 12, 2001);
+  cr_flow_t *g = cr_flow_new(t, 17, inet_addr("10.215.173.1"), 50118, inet_addr("128.1.253.198"), 7920, 2000);
+  cr_flow_payload(t, g, pl, 12, 2002);
+  cr_flows_dump(t, buf, 65536, 2100);
+  CHECK(strstr(buf, "P\t128.1.253.198\t7500\t01020304aabbccdd00000009\t2000\n") != NULL);
+  char *first = strstr(buf, "P\t");
+  CHECK(first && strstr(first + 1, "P\t") == NULL);
+  cr_flows_dump(t, buf, 65536, 2200);
+  CHECK(strstr(buf, "P\t") == NULL);
+  free(buf); free(t);
+}
+
 int main(void) {
   test_dns();
   test_flows();
+  test_v6_and_probes();
   printf("native tests: %d passed, %d failed\n", passes, fails);
   return fails ? 1 : 0;
 }

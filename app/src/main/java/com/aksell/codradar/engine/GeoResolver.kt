@@ -38,7 +38,7 @@ object GeoResolver {
             val app = ctx.applicationContext
             val db = CodDb.get(app)
             val asns = Bundled.asnTable(app)
-            val l = LocationLookup(Bundled.knownServers(app), { ip -> db.cachedGeo(ip) }, { ip -> asns.lookup(ip)?.asn })
+            val l = LocationLookup(Bundled.knownServers(app), { ip -> db.cachedGeo(ip) }, { ip -> asns.lookup(ip)?.asn }, Bundled.geoRanges(app))
             try { db.allCachedGeo().forEach { (ip, loc) -> l.learn(ip, loc) } } catch (e: Exception) { Log.w(TAG, "cache", e) }
             lk = l
             l
@@ -86,7 +86,8 @@ object GeoResolver {
         val l = lookup(ctx)
         val db = CodDb.get(ctx)
         val todo = db.servers().filter { s ->
-            (s.country.isNullOrBlank() && s.city.isNullOrBlank()) || s.locSource == Location.Source.INFERRED.code
+            (s.country.isNullOrBlank() && s.city.isNullOrBlank()) || s.locSource == Location.Source.INFERRED.code ||
+                s.locSource == Location.Source.SUBNET.code
         }.map { it.ip }.filter { l.needsOnline(it) }
         for (ip in todo) {
             if (!queued.add(ip)) continue

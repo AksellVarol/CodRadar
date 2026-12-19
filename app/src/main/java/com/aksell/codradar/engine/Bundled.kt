@@ -10,6 +10,11 @@ import com.aksell.codradar.geo.MiniJson
 object Bundled {
     @Volatile private var known: Map<String, Pair<String, String>>? = null
     @Volatile private var asn: AsnTable? = null
+    @Volatile private var ranges: com.aksell.codradar.geo.GeoRanges? = null
+
+    fun geoRanges(ctx: Context): com.aksell.codradar.geo.GeoRanges = ranges ?: synchronized(this) {
+        ranges ?: com.aksell.codradar.geo.GeoRanges.parse(read(ctx, "geo_ranges.txt")).also { ranges = it }
+    }
 
     fun knownServers(ctx: Context): Map<String, Pair<String, String>> = known ?: synchronized(this) {
         known ?: LocationLookup.parseKnown(read(ctx, "codm_servers.json")).also { known = it }

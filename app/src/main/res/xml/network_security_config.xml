@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ip-api.com free tier is HTTP only; cleartext is allowed for that host alone. -->
+<!-- v0.1.2: no cleartext (plain HTTP) traffic at all; online geo lookups are HTTPS only. -->
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">ip-api.com</domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

@@ -43,6 +43,8 @@ class CaptureService : VpnService() {
         const val ACTION_STOP = "com.aksell.codradar.STOP"
         const val VPN_ADDRESS = "10.215.173.1"
         const val VPN_DNS = "10.215.173.2"
+        /** IPv6 tunnel address (ULA), added with a ::/0 route only when the real network has IPv6 (v0.1.2). */
+        const val VPN_ADDRESS6 = "fd00:2:fd00:1:fd00:1:fd00:1"
         const val MTU = 1500
         const val FALLBACK_DNS = "8.8.8.8"
         private const val CHANNEL = "capture"
@@ -62,6 +64,36 @@ class CaptureService : VpnService() {
         fun stop(ctx: Context) {
             ctx.startService(Intent(ctx, CaptureService::class.java).setAction(ACTION_STOP))
         }
+
+        /** What the Live card and the notification show for the session in progress (null = no match). */
+        fun liveInfo(ctx: Context, eng: Engine): NotifText.Live? {
+            val sess = eng.openSessions().maxByOrNull { it.startMs } ?: return null
+            val db = CodDb.get(ctx)
+            val srv = db.server(sess.serverIp)
+            val shown = com.aksell.codradar.ui.LivePing.choose(true, db.passivePing(sess.serverIp, sess.startMs),
+                db.recentPings(sess.serverIp, 5).firstOrNull { it.rttMs != null })
+            return NotifText.Live(com.aksell.codradar.ui.Places.flag(srv?.country),
+                com.aksell.codradar.ui.Places.city(srv?.city, srv?.country, srv?.locSource), sess.serverIp, sess.port,
+                !sess.confirmed, shown, sess.bytesOut, sess.bytesIn)
+        }
+
+        /** The capture notification; [expanded] null = no match info yet (collapsed text only). */
+        fun notification(ctx: Context, expanded: NotifText.Expanded?): Notification {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "ضبط", NotificationManager.IMPORTANCE_LOW))
+            val stopPi = PendingIntent.getService(ctx, 1, Intent(ctx, CaptureService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+            val openPi = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            val b = Notification.Builder(ctx, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_menu_compass)
+                .setContentTitle(NotifText.TITLE)
+                .setContentText(NotifText.COLLAPSED)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(openPi)
+                .addAction(Notification.Action.Builder(null, "توقف", stopPi).build())
+            if (expanded != null) b.setStyle(Notification.BigTextStyle().setBigContentTitle(expanded.title).bigText(expanded.text))
+            return b.build()
+        }
     }
 
     private var tun: ParcelFileDescriptor? = null
@@ -69,6 +101,8 @@ class CaptureService : VpnService() {
     private var ticker: ScheduledExecutorService? = null
     private var pings: PingScheduler? = null
     private var netCallback: ConnectivityManager.NetworkCallback? = null
+    private var ipv6 = false
+    private var lastNotif: NotifText.Expanded? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -99,6 +133,11 @@ class CaptureService : VpnService() {
             .addRoute("128.0.0.0", 1)
             .addDnsServer(VPN_DNS)
             .setConfigureIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+        if (realNetworkHasIpv6()) {
+            // v0.1.2: capture CoD's IPv6 too (it would otherwise bypass the tunnel). Only when the real
+            // network can carry it, so CoD never waits on IPv6 that cannot leave the phone.
+            try { builder.addAddress(VPN_ADDRESS6, 128); builder.addRoute("::", 0); ipv6 = true } catch (e: Exception) { Log.w(TAG, "ipv6", e) }
+        }
         builder.addAllowedApplication(COD_PACKAGE)
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
 
@@ -114,9 +153,9 @@ class CaptureService : VpnService() {
         db.closeStaleMatches()
         GeoResolver.start(this)
 
-        lateinit var eng: Engine
-        val ps = PingScheduler(this, matchIdFor = { ip -> eng.activeMatchId(ip) })
-        eng = Engine(this, ps)
+        val eng = Engine(this)
+        // out-of-match pings only: nothing is sent while a match session is open (Ali, 2026-12-19)
+        val ps = PingScheduler(this, matchActive = { eng.matchSessionOpen })
         engine = eng
         pings = ps
         ps.start()
@@ -131,14 +170,16 @@ class CaptureService : VpnService() {
         }, "codradar-tun").also { it.start() }
 
         ticker = Executors.newSingleThreadScheduledExecutor().also { t ->
+            var n = 0L
             t.scheduleWithFixedDelay({
                 try { eng.onDump(System.currentTimeMillis(), FlowDump.parse(NativeCapture.nativeDump())) }
                 catch (e: Throwable) { Log.w(TAG, "tick failed", e) }
+                if (n++ % 3 == 0L) try { updateNotification(eng) } catch (e: Throwable) { Log.w(TAG, "notif", e) }
             }, 1, 1, TimeUnit.SECONDS)
         }
         watchDns()
         Widgets.refresh(this)
-        Log.i(TAG, "capture started, dns=$dns")
+        Log.i(TAG, "capture started, dns=$dns ipv6=$ipv6")
     }
 
     private fun stopCapture() {
@@ -153,6 +194,7 @@ class CaptureService : VpnService() {
             try { e.onDump(System.currentTimeMillis(), FlowDump.parse(NativeCapture.nativeDump())) } catch (t: Throwable) { }
             e.shutdown(System.currentTimeMillis())
         }
+        engine = null
         pings?.stop()
         pings = null
         netCallback?.let { cb -> try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(cb) } catch (e: Exception) { } }
@@ -212,19 +254,33 @@ class CaptureService : VpnService() {
         } catch (e: Exception) { Log.w(TAG, "network callback", e) }
     }
 
+    /** Expanded notification: the current match server live (every ~3 s, only when it changed). */
+    private fun updateNotification(eng: Engine) {
+        if (!running) return
+        val e = NotifText.expanded(liveInfo(this, eng))
+        if (e == lastNotif) return
+        lastNotif = e
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(this, e))
+    }
+
+    /** True when the real (non-VPN) default network has a global IPv6 address and an IPv6 default route. */
+    private fun realNetworkHasIpv6(): Boolean {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return false
+        @Suppress("DEPRECATION")
+        for (n in listOfNotNull(cm.activeNetwork) + cm.allNetworks.toList()) {
+            val caps = cm.getNetworkCapabilities(n) ?: continue
+            if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue
+            val lp = cm.getLinkProperties(n) ?: continue
+            val global = lp.linkAddresses.any { a -> a.address is java.net.Inet6Address && !a.address.isLinkLocalAddress && !a.address.isSiteLocalAddress &&
+                !a.address.isLoopbackAddress && ((a.address.address[0].toInt() and 0xFE) != 0xFC) }
+            val route = lp.routes.any { r -> r.isDefaultRoute && r.destination.address is java.net.Inet6Address }
+            return global && route
+        }
+        return false
+    }
+
     private fun startForegroundCompat() {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "ضبط", NotificationManager.IMPORTANCE_LOW))
-        val stopPi = PendingIntent.getService(this, 1, Intent(this, CaptureService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
-        val openPi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_compass)
-            .setContentTitle("CodRadar")
-            .setContentText("در حال ضبط ترافیک کالاف دیوتی")
-            .setOngoing(true)
-            .setContentIntent(openPi)
-            .addAction(Notification.Action.Builder(null, "توقف", stopPi).build())
-            .build()
+        val n = notification(this, NotifText.expanded(null))
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(NOTIF_ID, n)
     }

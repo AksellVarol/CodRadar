@@ -17,7 +17,10 @@ class CodDb private constructor(context: Context) :
 
     companion object {
         const val NAME = "codradar.db"
-        const val VERSION = 2   // v2 (0.1.1): matches.country/city/loc_source
+        const val VERSION = 3   // v2 (0.1.1): matches.country/city/loc_source; v3 (0.1.2): see onUpgrade
+
+        /** A reconnect shorter than this (v0.1.1 data) was a socket swap, not a drop. */
+        const val RECONNECT_MIN_GAP_MS = 1_000L
 
         @Volatile private var inst: CodDb? = null
         fun get(context: Context): CodDb = inst ?: synchronized(this) {
@@ -38,7 +41,7 @@ class CodDb private constructor(context: Context) :
             ip TEXT PRIMARY KEY, role TEXT NOT NULL, country TEXT, city TEXT, loc_source TEXT, asn TEXT,
             hostname TEXT, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, first_match INTEGER,
             last_match INTEGER, match_count INTEGER NOT NULL DEFAULT 0, last_port INTEGER,
-            last_ping_ms REAL, last_ping_at INTEGER, last_probe_rtt INTEGER)""")
+            last_ping_ms REAL, last_ping_at INTEGER, last_probe_rtt INTEGER, last_ping_kind TEXT)""")
         db.execSQL("""CREATE TABLE matches (
             id INTEGER PRIMARY KEY AUTOINCREMENT, session_key TEXT NOT NULL UNIQUE, server_ip TEXT NOT NULL,
             server_port INTEGER NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER, confirmed_ms INTEGER,
@@ -49,7 +52,7 @@ class CodDb private constructor(context: Context) :
             confidence TEXT, status TEXT NOT NULL, hostname TEXT, country TEXT, city TEXT, loc_source TEXT)""")
         db.execSQL("""CREATE TABLE ping_samples (
             id INTEGER PRIMARY KEY AUTOINCREMENT, server_ip TEXT NOT NULL, ts INTEGER NOT NULL,
-            rtt_ms REAL, kind TEXT NOT NULL, match_id INTEGER)""")
+            rtt_ms REAL, kind TEXT NOT NULL, match_id INTEGER, context TEXT)""")
         db.execSQL("""CREATE TABLE disconnects (
             id INTEGER PRIMARY KEY AUTOINCREMENT, match_id INTEGER, server_ip TEXT NOT NULL, ts INTEGER NOT NULL,
             kind TEXT NOT NULL, gap_ms INTEGER, old_port INTEGER, new_port INTEGER)""")
@@ -59,6 +62,14 @@ class CodDb private constructor(context: Context) :
         db.execSQL("CREATE INDEX idx_ping_match ON ping_samples(match_id)")
         db.execSQL("CREATE INDEX idx_disc_match ON disconnects(match_id)")
         db.execSQL("CREATE INDEX idx_match_start ON matches(start_ms)")
+        createV3Tables(db)
+    }
+
+    private fun createV3Tables(db: SQLiteDatabase) {
+        // the game's own UDP 7500 probe payload per server, replayed (rarely) for UDP RTT
+        db.execSQL("""CREATE TABLE IF NOT EXISTS probe_templates (
+            ip TEXT PRIMARY KEY, payload BLOB NOT NULL, learned_ms INTEGER NOT NULL,
+            ok INTEGER NOT NULL DEFAULT 0, fail INTEGER NOT NULL DEFAULT 0, last_try_ms INTEGER)""")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -67,6 +78,21 @@ class CodDb private constructor(context: Context) :
             addColumnIfMissing(db, "matches", "country", "TEXT")
             addColumnIfMissing(db, "matches", "city", "TEXT")
             addColumnIfMissing(db, "matches", "loc_source", "TEXT")
+        }
+        if (oldVersion < 3) {
+            // v0.1.2. Data is relabelled, never deleted.
+            addColumnIfMissing(db, "ping_samples", "context", "TEXT")
+            addColumnIfMissing(db, "servers", "last_ping_kind", "TEXT")
+            createV3Tables(db)
+            // v0.1.1 pinged during matches (ICMP, match_id set): keep those rows, mark them as legacy
+            db.execSQL("UPDATE ping_samples SET context=CASE WHEN match_id IS NOT NULL THEN 'in_match_legacy' ELSE 'out_of_match' END WHERE context IS NULL")
+            db.execSQL("UPDATE servers SET last_ping_kind='icmp' WHERE last_ping_ms IS NOT NULL AND last_ping_kind IS NULL")
+            // "reconnects" with < 1 s silence were the game swapping sockets, not drops
+            db.execSQL("UPDATE disconnects SET kind='flow_switch' WHERE kind='reconnect' AND COALESCE(gap_ms,0) < $RECONNECT_MIN_GAP_MS")
+            db.execSQL("UPDATE matches SET reconnects=(SELECT COUNT(*) FROM disconnects d WHERE d.match_id=matches.id AND d.kind='reconnect')")
+            // a probe (UDP 7500) to a match server overwrote its match port: restore the last match port
+            db.execSQL("UPDATE servers SET last_port=(SELECT m.server_port FROM matches m WHERE m.server_ip=servers.ip ORDER BY m.start_ms DESC LIMIT 1) " +
+                "WHERE last_port=7500 AND EXISTS(SELECT 1 FROM matches m WHERE m.server_ip=servers.ip)")
         }
     }
 
@@ -223,20 +249,54 @@ class CodDb private constructor(context: Context) :
 
     // ------------------------------------------------------------------ pings / disconnects
 
+    /**
+     * kind: "icmp" | "udp" (CodRadar's own out-of-match pings) | "probe" (the game's own probe,
+     * seen passively). context: out_of_match | in_match_passive | in_match_legacy.
+     */
     @Synchronized
-    fun insertPing(ip: String, tsMs: Long, rttMs: Double?, kind: String, matchId: Long?) {
+    fun insertPing(ip: String, tsMs: Long, rttMs: Double?, kind: String, matchId: Long?, context: String = "out_of_match") {
         val cv = ContentValues().apply {
             put("server_ip", ip); put("ts", tsMs); if (rttMs != null) put("rtt_ms", rttMs) else putNull("rtt_ms")
-            put("kind", kind); if (matchId != null) put("match_id", matchId)
+            put("kind", kind); if (matchId != null) put("match_id", matchId); put("context", context)
         }
         writableDatabase.insert("ping_samples", null, cv)
-        if (kind == "icmp") {
-            val s = ContentValues().apply { if (rttMs != null) put("last_ping_ms", rttMs) else putNull("last_ping_ms"); put("last_ping_at", tsMs) }
+        if (kind == "icmp" || kind == "udp") {
+            val s = ContentValues().apply {
+                if (rttMs != null) put("last_ping_ms", rttMs) else putNull("last_ping_ms"); put("last_ping_at", tsMs); put("last_ping_kind", kind)
+            }
             writableDatabase.update("servers", s, "ip=?", arrayOf(ip))
         } else if (kind == "probe" && rttMs != null) {
             writableDatabase.execSQL("UPDATE servers SET last_probe_rtt=? WHERE ip=?", arrayOf<Any>(rttMs.toLong(), ip))
         }
     }
+
+    // ------------------------------------------------------------------ probe templates (v3)
+
+    /** Stores the game's probe payload for [ip]. Returns true when it is new or changed. */
+    @Synchronized
+    fun putProbeTemplate(ip: String, payload: ByteArray, tsMs: Long): Boolean {
+        val old = probeTemplate(ip)
+        if (old != null && old.contentEquals(payload)) return false
+        val cv = ContentValues().apply { put("ip", ip); put("payload", payload); put("learned_ms", tsMs); put("ok", 0); put("fail", 0) }
+        writableDatabase.insertWithOnConflict("probe_templates", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+        return true
+    }
+
+    fun probeTemplate(ip: String): ByteArray? =
+        readableDatabase.rawQuery("SELECT payload FROM probe_templates WHERE ip=?", arrayOf(ip)).use { if (it.moveToFirst()) it.getBlob(0) else null }
+
+    @Synchronized
+    fun probeTemplateResult(ip: String, answered: Boolean, tsMs: Long) {
+        val sql = if (answered) "UPDATE probe_templates SET ok=ok+1, fail=0, last_try_ms=? WHERE ip=?"
+        else "UPDATE probe_templates SET fail=fail+1, last_try_ms=? WHERE ip=?"
+        writableDatabase.execSQL(sql, arrayOf<Any>(tsMs, ip))
+    }
+
+    /** Consecutive unanswered replays per server (restores the rate limiter after a restart). */
+    fun probeTemplateFailures(): Map<String, Int> =
+        readableDatabase.rawQuery("SELECT ip, fail FROM probe_templates WHERE fail>0", null).use { c ->
+            generateSequence { if (c.moveToNext()) c.getString(0) to c.getInt(1) else null }.toMap()
+        }
 
     fun pings(matchId: Long? = null): List<PingRow> {
         val c = if (matchId == null) readableDatabase.rawQuery("SELECT * FROM ping_samples ORDER BY ts", null)
@@ -269,25 +329,40 @@ class CodDb private constructor(context: Context) :
 
     fun matchCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM matches", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
 
-    /** Newest-first ICMP samples of one server (lost ones included, rtt null). */
+    /** Newest-first out-of-match samples (ICMP or UDP) of one server; lost ones included (rtt null). */
     fun recentPings(ip: String, limit: Int): List<PingRow> =
-        readableDatabase.rawQuery("SELECT * FROM ping_samples WHERE server_ip=? AND kind='icmp' ORDER BY ts DESC LIMIT $limit", arrayOf(ip))
+        readableDatabase.rawQuery("SELECT * FROM ping_samples WHERE server_ip=? AND kind IN ('icmp','udp') AND COALESCE(context,'out_of_match')='out_of_match' ORDER BY ts DESC LIMIT $limit", arrayOf(ip))
             .use { c -> generateSequence { if (c.moveToNext()) pingOf(c) else null }.toList() }
 
-    /** Average answered ICMP ping per server since [sinceMs]. */
-    fun avgPingSince(sinceMs: Long): Map<String, Double> =
-        readableDatabase.rawQuery("SELECT server_ip, AVG(rtt_ms) FROM ping_samples WHERE kind='icmp' AND rtt_ms IS NOT NULL AND ts>=? GROUP BY server_ip", arrayOf(sinceMs.toString()))
-            .use { c -> generateSequence { if (c.moveToNext()) c.getString(0) to c.getDouble(1) else null }.toMap() }
+    /** Newest answered passive in-match sample (the game's own probe RTT) of [ip] since [sinceMs]. */
+    fun passivePing(ip: String, sinceMs: Long): PingRow? =
+        readableDatabase.rawQuery("SELECT * FROM ping_samples WHERE server_ip=? AND context='in_match_passive' AND rtt_ms IS NOT NULL AND ts>=? ORDER BY ts DESC LIMIT 1", arrayOf(ip, sinceMs.toString()))
+            .use { if (it.moveToFirst()) pingOf(it) else null }
 
-    /** Answered ICMP RTTs of the given matches. */
+    /** Answered out-of-match RTTs per server since [sinceMs] (Servers tab medians). */
+    fun rttsSince(sinceMs: Long): Map<String, List<Double>> {
+        val out = HashMap<String, MutableList<Double>>()
+        readableDatabase.rawQuery("SELECT server_ip, rtt_ms FROM ping_samples WHERE kind IN ('icmp','udp') AND rtt_ms IS NOT NULL AND COALESCE(context,'out_of_match')='out_of_match' AND ts>=?", arrayOf(sinceMs.toString())).use { c ->
+            while (c.moveToNext()) out.getOrPut(c.getString(0)) { ArrayList() }.add(c.getDouble(1))
+        }
+        return out
+    }
+
+    /** Answered in-match RTTs of the given matches (passive game probes, and v0.1.1 legacy ICMP). */
     fun rttsByMatch(ids: Collection<Long>): Map<Long, List<Double>> {
         if (ids.isEmpty()) return emptyMap()
         val out = HashMap<Long, MutableList<Double>>()
-        readableDatabase.rawQuery("SELECT match_id, rtt_ms FROM ping_samples WHERE kind='icmp' AND rtt_ms IS NOT NULL AND match_id IN (${ids.joinToString(",")})", null).use { c ->
+        readableDatabase.rawQuery("SELECT match_id, rtt_ms FROM ping_samples WHERE rtt_ms IS NOT NULL AND match_id IN (${ids.joinToString(",")}) " +
+            "AND ((kind='icmp' AND COALESCE(context,'in_match_legacy')='in_match_legacy') OR context='in_match_passive')", null).use { c ->
             while (c.moveToNext()) out.getOrPut(c.getLong(0)) { ArrayList() }.add(c.getDouble(1))
         }
         return out
     }
+
+    /** Answered out-of-match RTTs of [ip] between [fromMs] and [toMs] (pre-match ping of a history row). */
+    fun outOfMatchRtts(ip: String, fromMs: Long, toMs: Long): List<Double> =
+        readableDatabase.rawQuery("SELECT rtt_ms FROM ping_samples WHERE server_ip=? AND kind IN ('icmp','udp') AND rtt_ms IS NOT NULL AND COALESCE(context,'out_of_match')='out_of_match' AND ts>=? AND ts<=?",
+            arrayOf(ip, fromMs.toString(), toMs.toString())).use { c -> generateSequence { if (c.moveToNext()) c.getDouble(0) else null }.toList() }
 
     fun matchesPage(limit: Int): List<MatchRow> =
         readableDatabase.rawQuery("SELECT * FROM matches ORDER BY start_ms DESC LIMIT $limit", null).use { c -> generateSequence { if (c.moveToNext()) matchOf(c) else null }.toList() }
@@ -323,7 +398,7 @@ class CodDb private constructor(context: Context) :
         firstSeenMs = c.lng("first_seen") ?: 0, lastSeenMs = c.lng("last_seen") ?: 0,
         firstMatchMs = c.lng("first_match"), lastMatchMs = c.lng("last_match"), matchCount = (c.lng("match_count") ?: 0).toInt(),
         lastPort = c.lng("last_port")?.toInt(), lastPingMs = c.dbl("last_ping_ms"), lastPingAtMs = c.lng("last_ping_at"),
-        lastProbeRttMs = c.lng("last_probe_rtt"))
+        lastProbeRttMs = c.lng("last_probe_rtt"), lastPingKind = c.str("last_ping_kind"))
 
     private fun matchOf(c: Cursor) = MatchRow(
         id = c.lng("id")!!, serverIp = c.str("server_ip")!!, serverPort = (c.lng("server_port") ?: 0).toInt(),
@@ -334,7 +409,8 @@ class CodDb private constructor(context: Context) :
         hostname = c.str("hostname"), sessionKey = c.str("session_key") ?: "",
         country = c.str("country"), city = c.str("city"), locSource = c.str("loc_source"))
 
-    private fun pingOf(c: Cursor) = PingRow(c.lng("id")!!, c.str("server_ip")!!, c.lng("ts") ?: 0, c.dbl("rtt_ms"), c.str("kind") ?: "", c.lng("match_id"))
+    private fun pingOf(c: Cursor) = PingRow(c.lng("id")!!, c.str("server_ip")!!, c.lng("ts") ?: 0, c.dbl("rtt_ms"), c.str("kind") ?: "", c.lng("match_id"),
+        c.str("context") ?: if (c.lng("match_id") != null) "in_match_legacy" else "out_of_match")
 
     private fun discOf(c: Cursor) = DisconnectRow(c.lng("id")!!, c.lng("match_id"), c.str("server_ip")!!, c.lng("ts") ?: 0,
         c.str("kind") ?: "", c.lng("gap_ms"), c.lng("old_port")?.toInt(), c.lng("new_port")?.toInt())

@@ -3,6 +3,7 @@ package com.aksell.codradar.engine
 import android.content.Context
 import com.aksell.codradar.db.CodDb
 import com.aksell.codradar.db.ServerRow
+import com.aksell.codradar.ping.PingRound
 import com.aksell.codradar.ping.PingScheduler
 import com.aksell.codradar.widget.Widgets
 
@@ -11,7 +12,7 @@ import com.aksell.codradar.widget.Widgets
  * One instance per capture session; [onDump] is called once per second from the
  * capture service's tick thread.
  */
-class Engine(private val ctx: Context, private val pings: PingScheduler?) {
+class Engine(private val ctx: Context) {
     private val db = CodDb.get(ctx)
     private val asn = Bundled.asnTable(ctx)
     val classifier = Classifier(asnOf = { ip -> asn.lookup(ip)?.asn ?: db.server(ip)?.asn })
@@ -22,6 +23,9 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
     private val log = ArrayDeque<String>()
     private val dnsNames = HashMap<String, String>()
     @Volatile var lastStats: NativeStats? = null
+        private set
+    /** True while any match session (candidate or confirmed) is open: no ping may be sent then. */
+    @Volatile var matchSessionOpen = false
         private set
 
     var onlineGeoEnabled: Boolean
@@ -36,14 +40,18 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
     fun onDump(nowMs: Long, dump: FlowDumpResult) {
         dump.stats?.let { lastStats = it }
         dump.dns.forEach { dnsNames[it.ip] = it.name }
+        for (p in dump.probes) {
+            if (db.putProbeTemplate(p.dstIp, p.payload, p.tsMs)) PingScheduler.limiter.reset(p.dstIp)
+        }
         var widgetsDirty = false
+
 
         for (ev in classifier.update(nowMs, dump)) {
             when (ev) {
                 is ClassifierEvent.MatchCandidate -> {
                     db.touchServer(ev.serverIp, ServerRow.ROLE_KNOWN, nowMs, ev.port, dnsNames[ev.serverIp])
+                    matchSessionOpen = true
                     ensureLocation(ev.serverIp)
-                    pings?.setFastTarget(ev.serverIp)
                     note("candidate ${ev.serverIp}:${ev.port} (${ev.confidence})")
                 }
                 is ClassifierEvent.MatchConfirmed -> {
@@ -84,12 +92,14 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
                         db.endMatch(id, ev.endMs)
                         widgetsDirty = true
                     }
-                    pings?.clearFastTarget(ev.serverIp)
                     note("match ended ${ev.serverIp}${if (id == null) " (never confirmed)" else " id=$id"}")
                 }
                 is ClassifierEvent.ProbeSeen -> {
-                    db.touchServer(ev.serverIp, ServerRow.ROLE_PROBE, nowMs, ev.port, dnsNames[ev.serverIp])
-                    if (ev.rttMs != null) db.insertPing(ev.serverIp, nowMs, ev.rttMs.toDouble(), "probe", null)
+                    val port = Policy.portToStore(ev.port, true, db.server(ev.serverIp)?.role)
+                    db.touchServer(ev.serverIp, ServerRow.ROLE_PROBE, nowMs, port, dnsNames[ev.serverIp])
+                    val open = classifier.openSessions().isNotEmpty()
+                    if (ev.rttMs != null) db.insertPing(ev.serverIp, nowMs, ev.rttMs.toDouble(), PingRound.KIND_PROBE,
+                        if (open) activeMatchIdLocked(ev.serverIp) else null, Policy.probeContext(open))
                     ensureLocation(ev.serverIp)
                     note("probe ${ev.serverIp} rtt=${ev.rttMs ?: "none"}")
                 }
@@ -101,8 +111,12 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
                 is ClassifierEvent.LobbySeen -> note("lobby ${ev.host ?: ev.serverIp}:${ev.port}")
             }
         }
+        matchSessionOpen = classifier.openSessions().isNotEmpty() || classifier.gameTrafficLive
         if (widgetsDirty) Widgets.refresh(ctx)
     }
+
+    private fun activeMatchIdLocked(ip: String): Long? =
+        classifier.openSessions().firstOrNull { it.serverIp == ip }?.let { matchIds[it.key] }
 
     private fun record(ev: ClassifierEvent, matchId: Long) {
         when (ev) {
@@ -130,12 +144,13 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
         }
     }
 
-    data class OpenSession(val serverIp: String, val port: Int, val confirmed: Boolean, val startMs: Long, val matchId: Long?)
+    data class OpenSession(val serverIp: String, val port: Int, val confirmed: Boolean, val startMs: Long, val matchId: Long?,
+                           val bytesOut: Long = 0, val bytesIn: Long = 0)
 
     /** Open match sessions (taken under the engine lock), for the Live screen. */
     @Synchronized
     fun openSessions(): List<OpenSession> =
-        classifier.openSessions().map { OpenSession(it.serverIp, it.port, it.confirmed, it.startMs, matchIds[it.key]) }
+        classifier.openSessions().map { OpenSession(it.serverIp, it.port, it.confirmed, it.startMs, matchIds[it.key], it.bytesOut, it.bytesIn) }
 
     /** Live text for diagnostics (taken under the engine lock). */
     @Synchronized
@@ -144,7 +159,7 @@ class Engine(private val ctx: Context, private val pings: PingScheduler?) {
         sb.append("\n-- open match sessions --\n")
         classifier.openSessions().forEach {
             sb.append("${it.serverIp}:${it.port} confirmed=${it.confirmed} conf=${it.confidence} recon=${it.reconnects} " +
-                "in=${it.bytesIn / 1024}KB out=${it.bytesOut / 1024}KB maxGap=${it.maxGapMs}ms fastPing=${pings?.fastTarget() == it.serverIp}\n")
+                "in=${it.bytesIn / 1024}KB out=${it.bytesOut / 1024}KB maxGap=${it.maxGapMs}ms switches=${it.flowSwitches}\n")
         }
         sb.append("\n-- flows (newest 40, DNS hidden) --\n")
         classifier.trackedFlows().sortedByDescending { it.first.lastMs }.filter { it.second != FlowClass.DNS }.take(40).forEach { (f, c) ->

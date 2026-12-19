@@ -18,7 +18,8 @@ data class ServerRow(
     val lastPort: Int?,
     val lastPingMs: Double?,       // null = no reply / never pinged
     val lastPingAtMs: Long?,
-    val lastProbeRttMs: Long?
+    val lastProbeRttMs: Long?,
+    val lastPingKind: String? = null   // v3: "icmp" | "udp"
 ) {
     companion object {
         const val ROLE_MATCH = "match"
@@ -57,8 +58,9 @@ data class PingRow(
     val serverIp: String,
     val tsMs: Long,
     val rttMs: Double?,            // null = lost
-    val kind: String,              // "icmp" | "probe"
-    val matchId: Long?
+    val kind: String,              // "icmp" | "udp" (own, out of match) | "probe" (the game's own probe, passive)
+    val matchId: Long?,
+    val context: String = "out_of_match"   // out_of_match | in_match_passive | in_match_legacy
 )
 
 data class DisconnectRow(
@@ -66,7 +68,7 @@ data class DisconnectRow(
     val matchId: Long?,
     val serverIp: String,
     val tsMs: Long,
-    val kind: String,              // "reconnect" | "gap" | "lag_spike" | "failed_attempt"
+    val kind: String,              // "reconnect" | "gap" | "lag_spike" | "failed_attempt" | "flow_switch" (v0.1.1 rows, migrated)
     val gapMs: Long?,
     val oldPort: Int?,
     val newPort: Int?

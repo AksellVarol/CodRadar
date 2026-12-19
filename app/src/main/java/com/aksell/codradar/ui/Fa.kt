@@ -85,4 +85,33 @@ object Fa {
 
     /** Ping value as Persian digits, rounded: 67.6 -> "۶۸". */
     fun ms(v: Double): String = num(Math.round(v))
+
+    /** Right-to-left mark: ends a Latin unit so the next Persian number stays in RTL order. */
+    const val RLM = "\u200F"
+
+    private fun unitOf(n: Long): Pair<Double, String> {
+        val v = n.coerceAtLeast(0).toDouble()
+        return when {
+            v < 1024 -> 1.0 to "B"
+            v < 1024 * 1024 -> 1024.0 to "KB"
+            v < 1024.0 * 1024 * 1024 -> 1024.0 * 1024 to "MB"
+            else -> 1024.0 * 1024 * 1024 to "GB"
+        }
+    }
+
+    /** The number part of [n] in the unit chosen for [unitFrom] ("۷٫۹" for 7.9 MB). */
+    fun bytesNumber(n: Long, unitFrom: Long = n): String {
+        val (div, unit) = unitOf(unitFrom)
+        val x = n.coerceAtLeast(0) / div
+        val t = when (unit) {
+            "B" -> x.toLong().toString()
+            "KB" -> Math.round(x).toString()
+            "MB" -> String.format(java.util.Locale.US, "%.1f", x)
+            else -> String.format(java.util.Locale.US, "%.2f", x)
+        }
+        return digits(t).replace('.', '٫')
+    }
+
+    /** Data size with Persian digits: "۸۵۰ B", "۳۴۲ KB", "۳٫۷ MB", "۱٫۲۵ GB" (1024-based, like PCAPdroid). */
+    fun bytes(n: Long): String = bytesNumber(n) + " " + unitOf(n).second + RLM
 }

@@ -1,7 +1,7 @@
 package com.aksell.codradar.geo
 
 import com.aksell.codradar.engine.AsnTable
-import com.aksell.codradar.engine.Ipv4
+import com.aksell.codradar.engine.IpAddr
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
@@ -10,27 +10,21 @@ import java.util.Locale
  * Online location lookup for IPs the offline data cannot place; answers are cached in the database.
  * The app is not inside its own VPN (only CoD is), so this goes over the real network.
  *
- * v0.1.1: v0.1.0 only asked ip-api.com over plain HTTP, once per sighting, and swallowed every
- * failure. On Iranian mobile networks plain HTTP is filtered/hijacked (block page, non-200), so
- * nothing was ever placed. Now HTTPS providers come first, plain-HTTP ip-api is last, a whole round
- * is retried twice with backoff, and any answer whose "ip" is not the asked IP is rejected
- * (a block page or a tampered body never becomes a location).
+ * v0.1.2 (Ali): HTTPS only. The plain-text ip-api fallback of v0.1.1 is gone; cleartext traffic is
+ * disabled for the whole app (network_security_config). Online is the last resort after the
+ * bundled list and the bundled per-/24 range table; a whole round is retried twice with backoff,
+ * any answer whose "ip" is not the asked IP is rejected, and every answer is cached in the database.
  */
 object OnlineGeo {
-    enum class Provider { IPWHOIS, IPINFO, IPAPI }
+    enum class Provider { IPWHOIS, IPINFO }
 
-    val ORDER = listOf(Provider.IPWHOIS, Provider.IPINFO, Provider.IPAPI)
-    const val FIELDS = "status,message,country,city,as,query"
+    val ORDER = listOf(Provider.IPWHOIS, Provider.IPINFO)
     val BACKOFF_MS = longArrayOf(2_000, 6_000)   // sleeps before retry 1 and retry 2
 
     fun url(p: Provider, ip: String) = when (p) {
         Provider.IPWHOIS -> "https://ipwho.is/$ip"
         Provider.IPINFO -> "https://ipinfo.io/$ip/json"
-        Provider.IPAPI -> "http://ip-api.com/json/$ip?fields=$FIELDS"
     }
-
-    /** ip-api URL (kept for callers/tests of v0.1.0). */
-    fun url(ip: String) = url(Provider.IPAPI, ip)
 
     /** Parses an ip-api JSON answer; null when status != success. */
     fun parse(json: String): Location? = parseIpApi(json, null)
@@ -38,7 +32,6 @@ object OnlineGeo {
     fun parse(p: Provider, json: String, ip: String?): Location? = when (p) {
         Provider.IPWHOIS -> parseIpWhois(json, ip)
         Provider.IPINFO -> parseIpInfo(json, ip)
-        Provider.IPAPI -> parseIpApi(json, ip)
     }
 
     private fun obj(json: String): Map<*, *>? =
@@ -107,7 +100,7 @@ object OnlineGeo {
      * or null. Returns the location and the provider that answered, or null.
      */
     fun resolve(ip: String, http: (String) -> String?, sleep: (Long) -> Unit = { Thread.sleep(it) }): Pair<Location, Provider>? {
-        if (!Ipv4.isValid(ip) || Ipv4.isPrivate(ip)) return null
+        if (!IpAddr.isValid(ip) || IpAddr.isPrivate(ip)) return null
         for (attempt in 0..BACKOFF_MS.size) {
             if (attempt > 0) sleep(BACKOFF_MS[attempt - 1])
             for (p in ORDER) {
@@ -120,6 +113,7 @@ object OnlineGeo {
 
     /** Blocking GET; body of a 200 answer (max 64 KB) or null. Call off the main thread. */
     fun httpGet(url: String, timeoutMs: Int = 6000): String? {
+        if (!url.startsWith("https://")) return null   // never plain text (v0.1.2)
         var conn: HttpURLConnection? = null
         return try {
             conn = URL(url).openConnection() as HttpURLConnection
@@ -127,7 +121,7 @@ object OnlineGeo {
             conn.readTimeout = timeoutMs
             conn.instanceFollowRedirects = false          // a filter redirect is a failure, not an answer
             conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("User-Agent", "CodRadar/0.1.1 (Android)")
+            conn.setRequestProperty("User-Agent", "CodRadar/0.1.2 (Android)")
             if (conn.responseCode != 200) null
             else conn.inputStream.use { s ->
                 val buf = s.readNBytesCompat(64 * 1024)

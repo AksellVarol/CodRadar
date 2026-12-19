@@ -13,8 +13,13 @@ package com.aksell.codradar.engine
  *  - Match confirmed: sustained 30 s and >= 300 KB.
  *  - Ports 7700-8300 and Tencent AS132203 / Zenlayer AS21859 raise confidence only.
  *  - Failed attempt: game-port UDP, >= 30 sent, 0 received after 10 s.
- *  - Reconnect: a new flow to the same server IP (or same /24) while the match session
- *    is open; the session stays open until no packets for 2 minutes.
+ *  - Every flow to the match server (same IP, or same /24 | /64) joins the open session; the
+ *    game swaps UDP sockets often (new source port, overlapping by ~200 ms), which is NOT a drop.
+ *    v0.1.2: a Reconnect is counted only when nothing came back from the server on any of the
+ *    session's flows for >= reconnectMinGapMs before the new flow started.
+ *  - v0.1.2: a session starts at the first two-way flow to that server IP seen shortly before
+ *    the flow that crossed the candidate threshold (the loading phase is often a separate socket).
+ *  - The session stays open until no packets for 2 minutes.
  */
 class Classifier(
     private val cfg: Config = Config(),
@@ -37,6 +42,8 @@ class Classifier(
         val failedAfterMs: Long = 10_000,
         val probeTimeoutMs: Long = 5_000,
         val reconnectWindowMs: Long = 120_000,
+        val reconnectMinGapMs: Long = 1_000,
+        val adoptWindowMs: Long = 90_000,
         val bigGapMs: Long = 3_000,
         val flowForgetMs: Long = 180_000
     )
@@ -57,6 +64,8 @@ class Classifier(
     }
 
     class Session(val key: String, val serverIp: String, var port: Int, val startMs: Long, val confidence: Confidence) {
+        /** Flows that joined without a real gap (socket swaps): counted as flows, not reconnects. */
+        var flowSwitches = 0
         var activeFlowId = 0L
         val flows = LinkedHashMap<Long, FlowSnapshot>()
         var confirmed = false
@@ -73,6 +82,13 @@ class Classifier(
     private val sessions = LinkedHashMap<String, Session>()
 
     fun openSessions(): List<Session> = sessions.values.toList()
+
+    /**
+     * True while some game-port UDP flow is sustaining two-way match-rate traffic, even before it is
+     * a candidate (the first ~10 s of a match). Pings are held back then too (v0.1.2).
+     */
+    var gameTrafficLive = false
+        private set
     fun classOf(flowId: Long): FlowClass = flows[flowId]?.cls ?: FlowClass.UNKNOWN
     fun trackedFlows(): List<Pair<FlowSnapshot, FlowClass>> = flows.values.map { it.snap to it.cls }
 
@@ -125,6 +141,8 @@ class Classifier(
             }
         }
 
+        gameTrafficLive = flows.values.any { it.sustainStart != null && nowMs - it.lastOkMs <= cfg.sustainGraceMs + 2_000 }
+
         // forget old flows that are not part of an open session
         flows.entries.removeAll { (_, st) ->
             st.sessionKey == null && (nowMs - st.snap.lastMs > cfg.flowForgetMs || (st.snap.isClosed && nowMs - st.snap.closedMs > 10_000))
@@ -143,8 +161,8 @@ class Classifier(
                 }
             }
             !s.isUdp -> {}
-            Ipv4.isPrivate(s.dstIp) -> {}
-            s.dstPort in cfg.voicePorts && Ipv4.inCidr(s.dstIp, cfg.voiceCidr) -> st.cls = FlowClass.VOICE
+            IpAddr.isPrivate(s.dstIp) -> {}
+            s.dstPort in cfg.voicePorts && IpAddr.isV4(s.dstIp) && Ipv4.inCidr(s.dstIp, cfg.voiceCidr) -> st.cls = FlowClass.VOICE
             s.dstPort == cfg.probePort -> {
                 st.cls = FlowClass.REGION_PROBE
                 if (!st.probeEmitted) {
@@ -165,15 +183,19 @@ class Classifier(
     private fun classifyGameUdp(nowMs: Long, st: FlowState, out: MutableList<ClassifierEvent>) {
         val s = st.snap
 
-        // reconnect: a new flow to the server of an open session
+        // a new flow to the server of an open session: a socket swap, or a reconnect after a real gap
         if (st.sessionKey == null && s.pktsOut > 0) {
             val sess = findSession(s.dstIp)
             if (sess != null && sess.activeFlowId != s.id && s.firstMs >= sess.startMs && s.id !in sess.flows) {
                 val old = sess.flows[sess.activeFlowId]
-                val oldLastIn = old?.lastInMs?.takeIf { it > 0 } ?: old?.lastMs ?: sess.lastActivityMs
-                sess.reconnects++
-                out += ClassifierEvent.Reconnect(s.firstMs, sess.key, sess.serverIp, old?.dstPort ?: sess.port,
-                    s.dstPort, s.dstIp, (s.firstMs - oldLastIn).coerceAtLeast(0))
+                val lastIn = sess.flows.values.filter { it.id != s.id }
+                    .maxOfOrNull { f -> f.lastInMs.takeIf { it > 0 } ?: f.lastMs } ?: sess.lastActivityMs
+                val silence = s.firstMs - lastIn
+                if (silence >= cfg.reconnectMinGapMs) {
+                    sess.reconnects++
+                    out += ClassifierEvent.Reconnect(s.firstMs, sess.key, sess.serverIp, old?.dstPort ?: sess.port,
+                        s.dstPort, s.dstIp, silence)
+                } else sess.flowSwitches++
                 sess.activeFlowId = s.id
                 sess.port = s.dstPort
                 sess.flows[s.id] = s
@@ -201,7 +223,19 @@ class Classifier(
             st.cls = FlowClass.MATCH_CANDIDATE
             if (st.sessionKey == null) {
                 val conf = confidenceOf(s.dstIp, s.dstPort)
-                val sess = Session("${s.dstIp}@${s.firstMs}", s.dstIp, s.dstPort, s.firstMs, conf)
+                // earlier two-way flows to the same server (loading phase on another socket) start the match
+                val earlier = flows.values.filter { o ->
+                    o !== st && o.sessionKey == null && o.snap.isUdp && o.snap.dstIp == s.dstIp &&
+                        o.snap.dstPort != cfg.probePort && o.snap.pktsIn > 0 && o.snap.pktsOut > 0 &&
+                        o.snap.firstMs <= s.firstMs && s.firstMs - o.snap.lastMs <= cfg.adoptWindowMs
+                }
+                val start = minOf(s.firstMs, earlier.minOfOrNull { it.snap.firstMs } ?: s.firstMs)
+                val sess = Session("${s.dstIp}@$start", s.dstIp, s.dstPort, start, conf)
+                for (o in earlier.sortedBy { it.snap.firstMs }) {
+                    sess.flows[o.snap.id] = o.snap
+                    o.sessionKey = sess.key
+                    if (o.cls == FlowClass.UNKNOWN || o.cls == FlowClass.FAILED_MATCH) o.cls = FlowClass.MATCH_CANDIDATE
+                }
                 sess.activeFlowId = s.id
                 sess.flows[s.id] = s
                 sessions[sess.key] = sess
@@ -230,5 +264,5 @@ class Classifier(
 
     private fun findSession(ip: String): Session? =
         sessions.values.firstOrNull { it.serverIp == ip }
-            ?: sessions.values.firstOrNull { Ipv4.sameSlash24(it.serverIp, ip) }
+            ?: sessions.values.firstOrNull { IpAddr.sameNet(it.serverIp, ip) }
 }

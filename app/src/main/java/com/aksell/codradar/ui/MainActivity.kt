@@ -61,8 +61,12 @@ class MainActivity : Activity() {
     private var pendingCsv: (() -> String?)? = null
     private val expanded = HashSet<String>()
     private var loading = false
+    private var fgPings: com.aksell.codradar.ping.PingScheduler? = null
+    private var rttCache: Pair<Long, Map<String, List<Double>>>? = null
 
     companion object {
+        /** Widget "start" switch: opens the app, which starts capture as if Start was pressed. */
+        const val ACTION_START_CAPTURE = "com.aksell.codradar.START_CAPTURE"
         private const val REQ_VPN = 1
         private const val REQ_SAVE = 2
         private const val EXTRA_TAB = "tab"
@@ -98,7 +102,21 @@ class MainActivity : Activity() {
         applyInsets()
 
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9)
+        // Nothing here touches the VPN (#6): no VpnService.prepare(), no service start. Widgets.refresh
+        // no longer calls prepare() either. Only the Start button (or the widget switch) starts capture.
         io.execute { try { Bundled.seed(this); Widgets.refresh(this); GeoResolver.start(this) } catch (e: Exception) { } }
+        handleStartIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        handleStartIntent(intent)
+    }
+
+    private fun handleStartIntent(i: Intent?) {
+        if (i?.action != ACTION_START_CAPTURE) return
+        i.action = null
+        if (!CaptureService.running) startPressed()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -118,11 +136,16 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         loop()
+        // out-of-match pings once a minute while the app is on screen; while capture runs the service
+        // pings instead, and nothing is sent during a match
+        fgPings = com.aksell.codradar.ping.PingScheduler(this, matchActive = { CaptureService.running }).also { it.start(1) }
     }
 
     override fun onPause() {
         super.onPause()
         ui.removeCallbacksAndMessages(null)
+        fgPings?.stop()
+        fgPings = null
     }
 
     override fun onDestroy() {
@@ -278,7 +301,10 @@ class MainActivity : Activity() {
         val discs: List<DisconnectRow>,
         val spark: List<Double>,
         val ping: Double?,
-        val detecting: Engine.OpenSession?
+        val detecting: Engine.OpenSession?,
+        val pingMark: String = "",
+        val bytesOut: Long = 0,
+        val bytesIn: Long = 0
     )
 
     private fun loadLive(): LiveData {
@@ -286,22 +312,32 @@ class MainActivity : Activity() {
         val running = CaptureService.running
         val sessions = if (running) CaptureService.engine?.openSessions().orEmpty() else emptyList()
         val detecting = sessions.firstOrNull { it.matchId == null }
-        val match = db.activeMatch() ?: db.latestMatch()
+        val match = db.activeMatch() ?: db.matches().firstOrNull { ScreenLogic.isPlayedMatch(it) }
         val ip = detecting?.serverIp ?: match?.serverIp
         val server = ip?.let { db.server(it) }
-        val active = match?.status == "active" || detecting != null
-        val spark: List<Double>
-        val ping: Double?
-        if (active && ip != null) {
-            val recent = db.recentPings(ip, 60)
-            spark = recent.mapNotNull { it.rttMs }.reversed()
-            ping = recent.firstOrNull()?.rttMs
-        } else if (match != null) {
-            spark = db.pings(match.id).filter { it.kind == "icmp" }.mapNotNull { it.rttMs }.takeLast(60)
-            ping = if (spark.isEmpty()) null else spark.average()
-        } else { spark = emptyList(); ping = null }
+        val liveSess = sessions.firstOrNull { it.serverIp == ip }
+        val inMatch = liveSess != null || match?.status == "active"
+        // no ping is sent during a match: the spark shows the server's out-of-match pings
+        val recent = ip?.let { db.recentPings(it, 60) }.orEmpty()
+        val spark = recent.mapNotNull { it.rttMs }.reversed()
+        val shown: LivePing.Shown = when {
+            ip == null -> LivePing.Shown(null, LivePing.Source.NONE)
+            inMatch -> LivePing.choose(true, db.passivePing(ip, liveSess?.startMs ?: match?.startMs ?: 0L), recent.firstOrNull { it.rttMs != null })
+            match != null -> {   // last match: median of its in-match samples, else the hour before it
+                val mp = ScreenLogic.matchPing(db.rttsByMatch(listOf(match.id))[match.id].orEmpty(),
+                    db.outOfMatchRtts(match.serverIp, match.startMs - 3600_000L, match.startMs))
+                val v = LivePing.median(db.rttsByMatch(listOf(match.id))[match.id].orEmpty())
+                    ?: LivePing.median(db.outOfMatchRtts(match.serverIp, match.startMs - 3600_000L, match.startMs))
+                return LiveData(running, CaptureService.lastError, match, server, db.disconnects(match.id), spark, v, null,
+                    if (v != null) "میانه · ${mp.mark}" else "", match.bytesOut, match.bytesIn)
+            }
+            else -> LivePing.Shown(null, LivePing.Source.NONE)
+        }
         val discs = if (detecting == null && match != null) db.disconnects(match.id) else emptyList()
-        return LiveData(running, CaptureService.lastError, if (detecting != null) null else match, server, discs, spark, ping, detecting)
+        val bOut = liveSess?.bytesOut ?: match?.bytesOut ?: 0L
+        val bIn = liveSess?.bytesIn ?: match?.bytesIn ?: 0L
+        return LiveData(running, CaptureService.lastError, if (detecting != null) null else match, server, discs, spark, shown.ms, detecting,
+            shown.source.label, bOut, bIn)
     }
 
     private fun renderLive(d: LiveData) {
@@ -384,6 +420,8 @@ class MainActivity : Activity() {
             addView(Glass.text(this@MainActivity, pv, 46f, pingColor, true), Glass.lp(0, -2, 1f))
             addView(SparkView(this@MainActivity).apply { values = d.spark }, LinearLayout.LayoutParams(dp(this@MainActivity, 170f), dp(this@MainActivity, 46f)))
         }, Glass.lp().apply { topMargin = dp(this@MainActivity, 14f) })
+        if (d.pingMark.isNotEmpty())
+            c.addView(Glass.text(this, d.pingMark, 10.5f, Glass.INK3), Glass.lp().apply { topMargin = dp(this@MainActivity, 2f) })
 
         val stats = d.match?.let { ScreenLogic.liveStats(it, d.discs, System.currentTimeMillis()) }
         val dur = stats?.durationMs ?: d.detecting?.let { System.currentTimeMillis() - it.startMs } ?: 0L
@@ -399,19 +437,37 @@ class MainActivity : Activity() {
             box(Fa.num(stats?.lags ?: 0), "لگ", Glass.AMBER, false)
             box(Fa.duration(dur), "زمان", Glass.INK, false)
         }, Glass.lp().apply { topMargin = dp(this@MainActivity, 14f) })
+        // data usage of this match (v0.1.2, #1)
+        c.addView(Glass.row(this).apply {
+            fun box(value: String, label: String, first: Boolean) = addView(Glass.column(this@MainActivity).apply {
+                gravity = Gravity.CENTER
+                background = Glass.inset(this@MainActivity)
+                setPadding(dp(this@MainActivity, 8f), dp(this@MainActivity, 9f), dp(this@MainActivity, 8f), dp(this@MainActivity, 9f))
+                addView(Glass.text(this@MainActivity, value, 14f, Glass.INK, true), Glass.wrap())
+                addView(Glass.text(this@MainActivity, label, 11f, Glass.INK3).apply { setPadding(0, dp(this@MainActivity, 4f), 0, 0) }, Glass.wrap())
+            }, Glass.lp(0, -2, 1f).apply { if (!first) marginStart = dp(this@MainActivity, 8f) })
+            box(Fa.bytes(d.bytesOut), "↑ ارسال", true)
+            box(Fa.bytes(d.bytesIn), "↓ دریافت", false)
+            box(Fa.bytes(d.bytesOut + d.bytesIn), "مصرف کل", false)
+        }, Glass.lp().apply { topMargin = dp(this@MainActivity, 8f) })
         content.addView(c)
     }
 
     private fun toggleCapture(running: Boolean) {
-        if (running) CaptureService.stop(this)
-        else {
-            val prep = VpnService.prepare(this)
-            if (prep != null) {
-                @Suppress("DEPRECATION")
-                startActivityForResult(prep, REQ_VPN)
-            } else CaptureService.start(this)
-        }
+        if (running) CaptureService.stop(this) else startPressed()
         ui.postDelayed({ load(false) }, 600)
+    }
+
+    /**
+     * The only place CodRadar calls VpnService.prepare(): the user pressed Start (button or widget
+     * switch). prepare() can take the VPN slot from another app, so it is never called before that.
+     */
+    private fun startPressed() {
+        val prep = VpnService.prepare(this)
+        if (prep != null) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(prep, REQ_VPN)
+        } else CaptureService.start(this)
     }
 
     // ------------------------------------------------------------------ SERVERS
@@ -422,8 +478,11 @@ class MainActivity : Activity() {
         val db = CodDb.get(this)
         val now = System.currentTimeMillis()
         val servers = db.servers()
-        val (played, others) = ScreenLogic.cityGroups(servers, db.avgPingSince(now - 24 * 3600_000L), now)
-        return ServersData(ScreenLogic.summary(servers, db.matchCount()), played, others, now)
+        val cached = rttCache
+        val rtts = if (cached != null && now - cached.first < 60_000) cached.second
+        else db.rttsSince(now - 24 * 3600_000L).also { rttCache = now to it }
+        val (played, others) = ScreenLogic.cityGroups(servers, rtts, now)
+        return ServersData(ScreenLogic.summary(servers, db.matches().count { ScreenLogic.isPlayedMatch(it) }), played, others, now)
     }
 
     private fun renderServers(d: ServersData) {
@@ -468,7 +527,7 @@ class MainActivity : Activity() {
                     gravity = Gravity.END
                     if (g.played && (g.bestPing != null || g.avgPing != null)) {
                         addView(Glass.text(this@MainActivity, g.bestPing?.let { Fa.ms(it) } ?: "—", 15f, Glass.pingColor(g.bestPing ?: g.avgPing), true), Glass.wrap())
-                        if (g.avgPing != null) addView(Glass.text(this@MainActivity, "میانگین ${Fa.ms(g.avgPing)}", 10.5f, Glass.INK3).apply { setPadding(0, dp(this@MainActivity, 3f), 0, 0) }, Glass.wrap())
+                        if (g.avgPing != null) addView(Glass.text(this@MainActivity, "میانه ${Fa.ms(g.avgPing)}", 10.5f, Glass.INK3).apply { setPadding(0, dp(this@MainActivity, 3f), 0, 0) }, Glass.wrap())
                     } else addView(Glass.text(this@MainActivity, g.bestPing?.let { Fa.ms(it) } ?: "—", 15f, if (g.bestPing != null) Glass.pingColor(g.bestPing) else Glass.MUTE, true), Glass.wrap())
                 })
                 setOnClickListener { if (!expanded.add(key)) expanded.remove(key); load(false) }
@@ -482,9 +541,12 @@ class MainActivity : Activity() {
     /** Expanded per-IP line under a city: ip · N بار · own ping. */
     private fun serverLine(s: ServerRow, now: Long): View = Glass.row(this).apply {
         setPadding(dp(this@MainActivity, 34f), dp(this@MainActivity, 5f), 0, dp(this@MainActivity, 5f))
-        addView(Glass.ltr(this@MainActivity, s.ip, 12f, Glass.INK2))
-        val role = when { s.matchCount > 0 -> "${Fa.num(s.matchCount)} بار"; s.role == ServerRow.ROLE_MATCH -> "سرور مسابقه"; s.role == ServerRow.ROLE_PROBE -> "پروب"; else -> "" }
-        addView(Glass.text(this@MainActivity, role, 11f, Glass.INK3), Glass.lp(0, -2, 1f).apply { marginStart = dp(this@MainActivity, 8f) })
+        addView(Glass.column(this@MainActivity).apply {
+            addView(Glass.ltr(this@MainActivity, s.ip, 12f, Glass.INK2))
+            val mk = ScreenLogic.locMarker(s.locSource)
+            if (mk.isNotEmpty()) addView(Glass.text(this@MainActivity, mk, 9.5f, Glass.INK3).apply { alpha = 0.8f })
+        })
+        addView(Glass.text(this@MainActivity, ScreenLogic.roleLabel(s), 11f, Glass.INK3), Glass.lp(0, -2, 1f).apply { marginStart = dp(this@MainActivity, 8f) })
         val p = com.aksell.codradar.widget.WidgetLogic.freshPing(s, now)
         addView(Glass.text(this@MainActivity, p?.let { Fa.ms(it) } ?: "—", 13f, if (p != null) Glass.pingColor(p) else Glass.MUTE, true))
     }
@@ -492,14 +554,18 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ HISTORY
 
     class HistoryData(val sections: List<ScreenLogic.DaySection>, val servers: Map<String, ServerRow>,
-                      val rtts: Map<Long, List<Double>>, val discs: Map<Long, List<DisconnectRow>>)
+                      val rtts: Map<Long, List<Double>>, val discs: Map<Long, List<DisconnectRow>>,
+                      val before: Map<Long, List<Double>> = emptyMap())
 
     private fun loadHistory(): HistoryData {
         val db = CodDb.get(this)
-        val matches = db.matchesPage(500)
+        val matches = db.matchesPage(500).filter { ScreenLogic.isPlayedMatch(it) }
         val ids = matches.map { it.id }
+        val rtts = db.rttsByMatch(ids)
+        val before = matches.filter { rtts[it.id].isNullOrEmpty() }
+            .associate { it.id to db.outOfMatchRtts(it.serverIp, it.startMs - 3600_000L, it.startMs) }
         return HistoryData(ScreenLogic.byDay(matches, System.currentTimeMillis(), zone),
-            db.servers().associateBy { it.ip }, db.rttsByMatch(ids), db.disconnectsFor(ids))
+            db.servers().associateBy { it.ip }, rtts, db.disconnectsFor(ids), before)
     }
 
     private fun renderHistory(d: HistoryData) {
@@ -529,14 +595,18 @@ class MainActivity : Activity() {
         addView(Glass.column(this@MainActivity).apply {
             addView(Glass.text(this@MainActivity, Places.city(loc.city, loc.country, loc.locSource), 14.5f, Glass.INK, true))
             addView(Glass.ltr(this@MainActivity, m.serverIp, 11f).apply { setPadding(0, dp(this@MainActivity, 3f), 0, 0) })
+            addView(Glass.text(this@MainActivity, ScreenLogic.dataLine(m.bytesOut, m.bytesIn), 10.5f, Glass.INK3).apply { setPadding(0, dp(this@MainActivity, 2f), 0, 0) })
         }, Glass.lp(0, -2, 1f))
         val tag = ScreenLogic.tag(m, d.discs[m.id].orEmpty())
         addView(Glass.pill(this@MainActivity, tag.text, tag.tone, 11f).apply {
             setPadding(dp(this@MainActivity, 9f), dp(this@MainActivity, 3f), dp(this@MainActivity, 9f), dp(this@MainActivity, 4f))
         })
-        val (pt, pc) = ScreenLogic.pingSummary(d.rtts[m.id].orEmpty())
-        addView(Glass.text(this@MainActivity, pt, 14f, if (pt == "—") Glass.INK else pc.argb, true).apply { gravity = Gravity.END },
-            LinearLayout.LayoutParams(dp(this@MainActivity, 58f), -2))
+        val mp = ScreenLogic.matchPing(d.rtts[m.id].orEmpty(), d.before[m.id].orEmpty())
+        addView(Glass.column(this@MainActivity).apply {
+            gravity = Gravity.END
+            addView(Glass.text(this@MainActivity, mp.text, 14f, if (mp.text == "—") Glass.INK else mp.color.argb, true).apply { gravity = Gravity.END }, Glass.wrap())
+            if (mp.mark.isNotEmpty()) addView(Glass.text(this@MainActivity, mp.mark, 9.5f, Glass.INK3).apply { gravity = Gravity.END }, Glass.wrap())
+        }, LinearLayout.LayoutParams(dp(this@MainActivity, 62f), -2))
         setOnClickListener { v -> showMenu(v, listOf(
             "ذخیره CSV این مسابقه" to { saveMatchCsv(m.id) },
             "اشتراک‌گذاری CSV این مسابقه" to { shareMatchCsv(m.id) })) }

@@ -39,13 +39,24 @@ data class GapEvent(val flowId: Long, val tsMs: Long, val gapMs: Long)
 /** New DNS answer seen in the tunnel (native "D" line). */
 data class DnsName(val ip: String, val name: String)
 
+/**
+ * First outbound UDP payload of a region-probe flow (native "P" line, v0.1.2): the game's own QoS
+ * probe packet, replayed by the pinger to measure UDP RTT the way the game does.
+ */
+data class ProbePayload(val dstIp: String, val dstPort: Int, val payload: ByteArray, val tsMs: Long) {
+    override fun equals(other: Any?) = other is ProbePayload && other.dstIp == dstIp && other.dstPort == dstPort &&
+        other.tsMs == tsMs && other.payload.contentEquals(payload)
+    override fun hashCode() = dstIp.hashCode() * 31 + payload.contentHashCode()
+}
+
 data class NativeStats(val totalPkts: Long, val openFlows: Int, val droppedFlows: Long, val gapsDropped: Long)
 
 data class FlowDumpResult(
     val flows: List<FlowSnapshot>,
     val gaps: List<GapEvent>,
     val dns: List<DnsName>,
-    val stats: NativeStats?
+    val stats: NativeStats?,
+    val probes: List<ProbePayload> = emptyList()
 )
 
 enum class FlowClass { UNKNOWN, DNS, LOBBY, VOICE, REGION_PROBE, MATCH_CANDIDATE, MATCH_CONFIRMED, FAILED_MATCH }

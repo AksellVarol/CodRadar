@@ -26,6 +26,7 @@ class CsvWriter(private val sb: StringBuilder = StringBuilder()) {
     override fun toString() = sb.toString()
 
     companion object {
+
         const val BOM = "\uFEFF"
 
         fun escape(v: Any?): String {
@@ -54,23 +55,24 @@ class CsvExport(private val zone: ZoneId) {
 
     val serverHeader = listOf("ip", "role", "country", "city", "location_source", "asn", "hostname",
         "first_seen", "last_seen", "first_match", "last_match", "match_count", "last_port",
-        "last_ping_ms", "last_ping_at", "last_probe_rtt_ms")
+        "last_ping_ms", "last_ping_at", "last_probe_rtt_ms", "location_origin", "last_ping_kind")
     val matchHeader = listOf("match_id", "server_ip", "server_port", "country", "city", "start", "end",
         "duration_s", "bytes_out", "bytes_in", "pkts_out", "pkts_in", "flows", "reconnects", "lag_spikes",
-        "max_gap_ms", "confidence", "status", "hostname", "start_epoch_ms", "end_epoch_ms")
-    val pingHeader = listOf("ping_id", "server_ip", "time", "rtt_ms", "kind", "match_id", "epoch_ms")
+        "max_gap_ms", "confidence", "status", "hostname", "start_epoch_ms", "end_epoch_ms", "location_source", "location_origin")
+    val pingHeader = listOf("ping_id", "server_ip", "time", "rtt_ms", "kind", "match_id", "epoch_ms", "context")
+
     val disconnectHeader = listOf("event_id", "match_id", "server_ip", "time", "kind", "gap_ms", "old_port", "new_port", "epoch_ms")
 
     private fun serverCells(s: ServerRow) = listOf(s.ip, s.role, s.country, s.city, s.locSource, s.asn, s.hostname,
         time(s.firstSeenMs), time(s.lastSeenMs), time(s.firstMatchMs), time(s.lastMatchMs), s.matchCount, s.lastPort,
-        s.lastPingMs, time(s.lastPingAtMs), s.lastProbeRttMs)
+        s.lastPingMs, time(s.lastPingAtMs), s.lastProbeRttMs, locationOrigin(s.locSource), s.lastPingKind)
 
     private fun matchCells(m: MatchRow, server: ServerRow?) = com.aksell.codradar.geo.Backfill.place(m, server).let { p -> listOf(m.id, m.serverIp, m.serverPort,
         p.country, p.city,
         time(m.startMs), time(m.endMs), m.endMs?.let { (it - m.startMs) / 1000 }, m.bytesOut, m.bytesIn, m.pktsOut, m.pktsIn,
-        m.flows, m.reconnects, m.lagSpikes, m.maxGapMs, m.confidence, m.status, m.hostname, m.startMs, m.endMs) }
+        m.flows, m.reconnects, m.lagSpikes, m.maxGapMs, m.confidence, m.status, m.hostname, m.startMs, m.endMs, p.locSource, locationOrigin(p.locSource)) }
 
-    private fun pingCells(p: PingRow) = listOf(p.id, p.serverIp, time(p.tsMs), p.rttMs ?: "lost", p.kind, p.matchId, p.tsMs)
+    private fun pingCells(p: PingRow) = listOf(p.id, p.serverIp, time(p.tsMs), p.rttMs ?: "lost", p.kind, p.matchId, p.tsMs, p.context)
 
     private fun discCells(d: DisconnectRow) = listOf(d.id, d.matchId, d.serverIp, time(d.tsMs), d.kind, d.gapMs, d.oldPort, d.newPort, d.tsMs)
 
@@ -92,8 +94,9 @@ class CsvExport(private val zone: ZoneId) {
         val w = CsvWriter()
         w.row("# match").row(matchHeader).row(matchCells(match, server))
         val rtts = pings.mapNotNull { it.rttMs }
-        w.blank().row("# ping summary").row("samples", "lost", "min_ms", "avg_ms", "max_ms")
-        w.row(pings.size, pings.count { it.rttMs == null }, rtts.minOrNull(), if (rtts.isEmpty()) null else rtts.average(), rtts.maxOrNull())
+        w.blank().row("# ping summary").row("samples", "lost", "min_ms", "avg_ms", "max_ms", "median_ms")
+        w.row(pings.size, pings.count { it.rttMs == null }, rtts.minOrNull(), if (rtts.isEmpty()) null else rtts.average(), rtts.maxOrNull(),
+            com.aksell.codradar.ui.LivePing.median(rtts))
         w.blank().row("# pings").row(pingHeader)
         pings.forEach { w.row(pingCells(it)) }
         w.blank().row("# disconnects").row(disconnectHeader)
@@ -102,6 +105,13 @@ class CsvExport(private val zone: ZoneId) {
     }
 
     companion object {
+        /** v0.1.2 (L4): offline (bundled list / ranges / inference) or online (looked up, cached). */
+        fun locationOrigin(source: String?): String = when (source) {
+            "exact", "range", "subnet24", "inferred" -> "offline"
+            "online" -> "online"
+            else -> ""
+        }
+
         fun matchFileName(m: MatchRow, zone: ZoneId): String =
             "codradar-match-${m.id}-" + DateTimeFormatter.ofPattern("yyyyMMdd-HHmm").withZone(zone).format(Instant.ofEpochMilli(m.startMs)) + ".csv"
 

@@ -11,9 +11,10 @@ data class Location(
 ) {
     enum class Source(val code: String) {
         EXACT("exact"),        // IP is in the bundled codm_servers.json
+        RANGE("range"),        // bundled per-/24 range table of the CoD hosting ASNs (v0.1.2, offline)
         SUBNET("subnet24"),    // another known IP of the same /24 (inferred)
         INFERRED("inferred"),  // known IPs of the same ASN in the narrowest /23../16 block around it agree on one city
-        ONLINE("online"),      // online lookup (ipwho.is / ipinfo.io / ip-api.com), cached
+        ONLINE("online"),      // online lookup over HTTPS (ipwho.is / ipinfo.io), cached
         UNKNOWN("unknown");
 
         companion object { fun of(code: String?) = values().firstOrNull { it.code == code } ?: UNKNOWN }
@@ -28,6 +29,8 @@ data class Location(
         fun isApproxCode(code: String?) = code == Source.SUBNET.code || code == Source.INFERRED.code
         /** True for sources that describe this exact IP. */
         fun isExactCode(code: String?) = code == Source.EXACT.code || code == Source.ONLINE.code
+        /** Good enough to replace a neighbour guess: exact, online, or the bundled range table. */
+        fun beatsGuess(code: String?) = isExactCode(code) || code == Source.RANGE.code
     }
 }
 
@@ -35,6 +38,7 @@ data class Location(
  * Offline-first location lookup:
  *  1. exact IP in the bundled list -> EXACT,
  *  2. a cached online answer for this IP -> ONLINE (see [cached]),
+ *  2b. the bundled range table (v0.1.2) -> RANGE,
  *  3. inference from neighbours (bundled IPs plus IPs placed online, see [learn]):
  *     - another known IP in the same /24 (any ASN) -> SUBNET ("subnet24"),
  *     - else the narrowest /23, /22 ... /16 block that holds known IPs of the SAME ASN -> INFERRED.
@@ -45,7 +49,8 @@ data class Location(
 class LocationLookup(
     private val known: Map<String, Pair<String, String>>,   // ip -> (country, city)
     private val cached: (String) -> Location? = { null },
-    private val asnOf: (String) -> String? = { null }
+    private val asnOf: (String) -> String? = { null },
+    private val ranges: GeoRanges = GeoRanges.EMPTY
 ) {
     private class Entry(val ip: String, val v: Long, val loc: Pair<String, String>, val asn: String?)
 
@@ -70,6 +75,7 @@ class LocationLookup(
     fun lookup(ip: String): Location? {
         known[ip]?.let { return Location(it.first, it.second, Location.Source.EXACT) }
         cached(ip)?.let { if (it.country.isNotEmpty() || it.city.isNotEmpty()) return it }
+        ranges.lookup(ip)?.let { return it }
         return infer(ip)
     }
 
@@ -96,7 +102,7 @@ class LocationLookup(
      * inference does (an online answer then replaces the guess). /24 neighbours are trusted.
      */
     fun needsOnline(ip: String): Boolean {
-        if (!Ipv4.isValid(ip) || Ipv4.isPrivate(ip)) return false
+        if (!com.aksell.codradar.engine.IpAddr.isValid(ip) || com.aksell.codradar.engine.IpAddr.isPrivate(ip)) return false
         val l = lookup(ip) ?: return true
         return l.source == Location.Source.INFERRED
     }

@@ -26,7 +26,7 @@ object Backfill {
         val isGuess = !isEmpty && Location.isApproxCode(s.locSource)
         if (!isEmpty && !isGuess) return@mapNotNull null
         val l = lookup.lookup(s.ip) ?: return@mapNotNull null
-        if (isGuess && !Location.isExactCode(l.source.code)) return@mapNotNull null    // keep the old guess
+        if (isGuess && !Location.beatsGuess(l.source.code)) return@mapNotNull null    // keep the old guess
         ServerFix(s.ip, if (l.asn == null && s.asn != null) l.copy(asn = s.asn) else l)
     }
 
@@ -35,7 +35,7 @@ object Backfill {
         val s = serversByIp[m.serverIp] ?: return@mapNotNull null
         if (empty(s.country, s.city)) return@mapNotNull null
         val mEmpty = empty(m.country, m.city)
-        val upgrade = !mEmpty && Location.isApproxCode(m.locSource) && Location.isExactCode(s.locSource)
+        val upgrade = !mEmpty && Location.isApproxCode(m.locSource) && Location.beatsGuess(s.locSource)
         if (!mEmpty && !upgrade) return@mapNotNull null
         if (m.country == s.country && m.city == s.city && m.locSource == s.locSource) return@mapNotNull null
         MatchFix(m.id, s.country.orEmpty(), s.city.orEmpty(), s.locSource)

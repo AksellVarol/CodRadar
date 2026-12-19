@@ -142,7 +142,8 @@ class GeoV011Test {
         }
         assertTrue(OnlineGeo.url(OnlineGeo.Provider.IPWHOIS, "1.2.3.4").startsWith("https://"))
         assertTrue(OnlineGeo.url(OnlineGeo.Provider.IPINFO, "1.2.3.4") == "https://ipinfo.io/1.2.3.4/json")
-        assertEquals(listOf(OnlineGeo.Provider.IPWHOIS, OnlineGeo.Provider.IPINFO, OnlineGeo.Provider.IPAPI), OnlineGeo.ORDER)
+        assertEquals("v0.1.2: HTTPS providers only", listOf(OnlineGeo.Provider.IPWHOIS, OnlineGeo.Provider.IPINFO), OnlineGeo.ORDER)
+        for (p in OnlineGeo.ORDER) assertTrue(OnlineGeo.url(p, "1.2.3.4").startsWith("https://"))
     }
 
     @Test fun countryCodes() {
@@ -172,16 +173,16 @@ class GeoV011Test {
         val sleeps = ArrayList<Long>()
         var calls = 0
         assertNull(OnlineGeo.resolve("43.157.97.77", { calls++; "<html>blocked</html>" }, { sleeps += it }))
-        assertEquals(9, calls)                       // 3 providers x (1 try + 2 retries)
+        assertEquals(6, calls)                       // 2 providers x (1 try + 2 retries)
         assertEquals(listOf(2_000L, 6_000L), sleeps)
 
         var n = 0
         val r = OnlineGeo.resolve("43.157.97.77", { url ->
             n++
-            if (n <= 3) throw java.io.IOException("timeout")                 // first round: all fail
-            if (url.startsWith("http://ip-api.com")) """{"status":"success","country":"Germany","city":"Frankfurt am Main","as":"AS132203 T","query":"43.157.97.77"}""" else null
+            if (n <= 2) throw java.io.IOException("timeout")                 // first round: all fail
+            if (url.startsWith("https://ipinfo.io/")) """{"ip":"43.157.97.77","city":"Frankfurt am Main","country":"DE","org":"AS132203 T"}""" else null
         }, { })
-        assertEquals(OnlineGeo.Provider.IPAPI, r!!.second)
+        assertEquals(OnlineGeo.Provider.IPINFO, r!!.second)
         assertNull("private IPs never go online", OnlineGeo.resolve("192.168.1.1", { error("no") }, { }))
     }
 

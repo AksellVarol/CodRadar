@@ -1,0 +1,1254 @@
+# CodRadar offline geo ranges (v0.1.2): announced IPv4 prefixes of AS132203 (Tencent) and AS21859 (Zenlayer)
+# inside the /16s where CoD Mobile servers were seen (plus Tencent 43.0.0.0/8), one ip-api.com lookup per /24,
+# looked up 2026-12-19; adjacent /24s with the same place merged. Format: cidr<TAB>country<TAB>city<TAB>asn
+23.248.160.0/23	South Korea	Seoul	AS21859
+23.248.162.0/23	Hong Kong	Hong Kong	AS135377
+23.248.164.0/24	Japan	Tokyo	AS21859
+23.248.165.0/24	Brazil	São Paulo	AS21859
+23.248.166.0/23	United States	New York	AS21859
+23.248.168.0/22	Indonesia	Jakarta	AS21859
+23.248.172.0/24	Nigeria	Lagos	AS21859
+23.248.173.0/24	Singapore	Singapore	AS21859
+23.248.174.0/23	Indonesia	Jakarta	AS135377
+23.248.176.0/23	Taiwan	Taipei	AS21859
+23.248.178.0/24	Indonesia	Jakarta	AS21859
+23.248.179.0/24	United States	Chicago	AS21859
+23.248.180.0/24	Qatar	Doha	AS21859
+23.248.181.0/24	Nigeria	Lagos	AS21859
+23.248.182.0/24	United States	Ashburn	AS21859
+23.248.183.0/24	South Africa	Johannesburg	AS21859
+23.248.184.0/24	United Arab Emirates	Dubai	AS135377
+23.248.185.0/24	Nigeria	Lagos	AS135377
+23.248.186.0/23	Netherlands	Amsterdam	AS21859
+23.248.188.0/24	United States	Los Angeles	AS21859
+23.248.189.0/24	United States	Miami	AS21859
+23.248.190.0/23	Japan	Tokyo	AS21859
+43.128.0.0/18	Hong Kong	Hong Kong	AS132203
+43.128.64.0/18	Singapore	Singapore	AS132203
+43.128.128.0/19	South Korea	Seoul	AS132203
+43.128.192.0/19	Thailand	Bangkok	AS132203
+43.128.224.0/19	Japan	Tokyo	AS132203
+43.129.0.0/23	Hong Kong	Hong Kong	AS132203
+43.129.2.0/24	Hong Kong	Lau Fau Shan	AS132203
+43.129.3.0/24	Hong Kong	Hong Kong	AS132203
+43.129.4.0/22	Hong Kong	Hong Kong	AS132203
+43.129.8.0/21	Hong Kong	Hong Kong	AS132203
+43.129.16.0/20	Hong Kong	Hong Kong	AS132203
+43.129.32.0/19	Indonesia	Jakarta	AS132203
+43.129.64.0/18	Hong Kong	Hong Kong	AS132203
+43.129.128.0/18	Hong Kong	Hong Kong	AS132203
+43.129.192.0/19	Hong Kong	Hong Kong	AS132203
+43.129.224.0/20	Hong Kong	Hong Kong	AS132203
+43.129.240.0/21	Hong Kong	Hong Kong	AS132203
+43.129.248.0/22	Hong Kong	Hong Kong	AS132203
+43.129.252.0/23	Hong Kong	Hong Kong	AS132203
+43.129.254.0/23	Hong Kong	Lau Fau Shan	AS132203
+43.130.0.0/21	United States	Santa Clara	AS132203
+43.130.8.0/24	United States	Tucumcari	AS132203
+43.130.9.0/24	United States	Santa Clara	AS132203
+43.130.10.0/23	United States	Santa Clara	AS132203
+43.130.12.0/22	United States	Santa Clara	AS132203
+43.130.16.0/21	United States	Santa Clara	AS132203
+43.130.24.0/22	United States	Santa Clara	AS132203
+43.130.28.0/23	United States	Santa Clara	AS132203
+43.130.30.0/24	United States	Tucumcari	AS132203
+43.130.31.0/24	United States	Santa Clara	AS132203
+43.130.32.0/19	United States	Santa Clara	AS132203
+43.130.64.0/18	United States	Ashburn	AS132203
+43.130.128.0/21	United States	Ashburn	AS132203
+43.130.136.0/24	United States	Ashburn	AS132203
+43.130.137.0/24	United States	Tucumcari	AS132203
+43.130.138.0/23	United States	Ashburn	AS132203
+43.130.140.0/22	United States	Ashburn	AS132203
+43.130.144.0/20	United States	Ashburn	AS132203
+43.130.160.0/20	United States	Ashburn	AS132203
+43.130.176.0/21	United States	Ashburn	AS132203
+43.130.184.0/22	United States	Ashburn	AS132203
+43.130.188.0/24	United States	Ashburn	AS132203
+43.130.189.0/24	United States	Tucumcari	AS132203
+43.130.190.0/24	United States	Ashburn	AS132203
+43.130.191.0/24	United States	Tucumcari	AS132203
+43.130.224.0/19	Japan	Tokyo	AS132203
+43.131.0.0/18	Germany	Frankfurt am Main	AS132203
+43.131.224.0/19	South Korea	Seoul	AS132203
+43.132.0.0/23	Hong Kong	Hong Kong	AS132203
+43.132.2.0/23	Singapore	Singapore	AS132203
+43.132.4.0/22	Singapore	Singapore	AS132203
+43.132.8.0/22	Singapore	Singapore	AS132203
+43.132.12.0/22	Brazil	São José do Rio Preto	AS132203
+43.132.16.0/22	Brazil	São José do Rio Preto	AS132203
+43.132.20.0/22	Singapore	Singapore	AS132203
+43.132.24.0/22	Singapore	Singapore	AS132203
+43.132.28.0/22	Brazil	São José do Rio Preto	AS132203
+43.132.32.0/22	Brazil	São José do Rio Preto	AS132203
+43.132.36.0/22	Singapore	Singapore	AS132203
+43.132.40.0/22	Brazil	São José do Rio Preto	AS132203
+43.132.44.0/22	Singapore	Singapore	AS132203
+43.132.48.0/22	Singapore	Singapore	AS132203
+43.132.52.0/22	Brazil	São José do Rio Preto	AS132203
+43.132.56.0/22	Singapore	Singapore	AS132203
+43.132.60.0/24	United States	New York	AS132203
+43.132.61.0/24	Singapore	Singapore	AS132203
+43.132.62.0/23	Singapore	Singapore	AS132203
+43.132.96.0/19	Hong Kong	Hong Kong	AS132203
+43.132.128.0/17	Hong Kong	Hong Kong	AS132203
+43.133.0.0/19	Japan	Tokyo	AS132203
+43.133.32.0/19	Singapore	Singapore	AS132203
+43.133.64.0/19	South Korea	Seoul	AS132203
+43.133.96.0/19	Thailand	Bangkok	AS132203
+43.133.128.0/19	Indonesia	Jakarta	AS132203
+43.133.160.0/19	Japan	Tokyo	AS132203
+43.133.192.0/19	Japan	Tokyo	AS132203
+43.133.224.0/19	South Korea	Seoul	AS132203
+43.134.0.0/17	Singapore	Singapore	AS132203
+43.134.128.0/18	Singapore	Singapore	AS132203
+43.134.192.0/19	Hong Kong	Hong Kong	AS132203
+43.134.224.0/19	Singapore	Singapore	AS132203
+43.135.0.0/17	Hong Kong	Hong Kong	AS132203
+43.135.128.0/19	United States	Santa Clara	AS132203
+43.135.160.0/20	United States	Santa Clara	AS132203
+43.135.176.0/21	United States	Santa Clara	AS132203
+43.135.184.0/22	United States	Santa Clara	AS132203
+43.135.188.0/23	United States	Santa Clara	AS132203
+43.135.190.0/24	United States	Santa Clara	AS132203
+43.135.191.0/24	United States	Tucumcari	AS132203
+43.135.192.0/19	Brazil	São Paulo	AS132203
+43.152.64.0/24	China	Haidian	AS132203
+43.152.66.0/23	Singapore	Singapore	AS132203
+43.152.68.0/24	Singapore	Singapore	AS132203
+43.152.69.0/24	China	Haidian	AS132203
+43.152.70.0/24	China	Haidian	AS132203
+43.152.71.0/24	Singapore	Singapore	AS132203
+43.152.72.0/24	China	Haidian	AS132203
+43.152.73.0/24	Singapore	Singapore	AS132203
+43.152.74.0/23	Japan	Yokohama	AS132203
+43.152.76.0/22	Brazil	São José do Rio Preto	AS132203
+43.152.80.0/22	Brazil	São José do Rio Preto	AS132203
+43.152.84.0/24	Singapore	Singapore	AS132203
+43.152.85.0/24	China	Haidian	AS132203
+43.152.86.0/24	China	Haidian	AS132203
+43.152.87.0/24	Singapore	Singapore	AS132203
+43.152.88.0/22	Singapore	Singapore	AS132203
+43.152.94.0/24	Singapore	Singapore	AS132203
+43.152.95.0/24	China	Haidian	AS132203
+43.152.96.0/21	Singapore	Singapore	AS132203
+43.152.104.0/22	Singapore	Singapore	AS132203
+43.152.108.0/24	Singapore	Singapore	AS132203
+43.152.109.0/24	China	Haidian	AS132203
+43.152.110.0/24	Singapore	Singapore	AS132203
+43.152.111.0/24	China	Haidian	AS132203
+43.152.112.0/24	Singapore	Singapore	AS132203
+43.152.113.0/24	China	Haidian	AS132203
+43.152.114.0/24	United States	Ashburn	AS132203
+43.152.115.0/24	Singapore	Singapore	AS132203
+43.152.116.0/23	China	Haidian	AS132203
+43.152.118.0/24	Singapore	Singapore	AS132203
+43.152.119.0/24	China	Haidian	AS132203
+43.152.120.0/24	Singapore	Singapore	AS132203
+43.152.121.0/24	China	Haidian	AS132203
+43.152.122.0/23	China	Haidian	AS132203
+43.152.124.0/22	China	Haidian	AS132203
+43.152.224.0/19	Thailand	Bangkok	AS132203
+43.153.0.0/17	United States	Santa Clara	AS132203
+43.153.128.0/18	Japan	Tokyo	AS132203
+43.153.192.0/18	Singapore	Singapore	AS132203
+43.154.0.0/17	Hong Kong	Hong Kong	AS132203
+43.154.128.0/18	Hong Kong	Hong Kong	AS132203
+43.154.192.0/19	Hong Kong	Hong Kong	AS132203
+43.154.224.0/20	Hong Kong	Hong Kong	AS132203
+43.154.240.0/24	Hong Kong	Lau Fau Shan	AS132203
+43.154.241.0/24	Hong Kong	Hong Kong	AS132203
+43.154.242.0/23	Hong Kong	Hong Kong	AS132203
+43.154.244.0/22	Hong Kong	Hong Kong	AS132203
+43.154.248.0/22	Hong Kong	Hong Kong	AS132203
+43.154.252.0/24	Hong Kong	Lau Fau Shan	AS132203
+43.154.253.0/24	Hong Kong	Hong Kong	AS132203
+43.154.254.0/24	Hong Kong	Lau Fau Shan	AS132203
+43.154.255.0/24	Hong Kong	Hong Kong	AS132203
+43.155.0.0/17	Hong Kong	Hong Kong	AS132203
+43.155.128.0/20	South Korea	Seoul	AS132203
+43.155.144.0/22	South Korea	Seoul	AS132203
+43.155.148.0/24	South Korea	Seoul	AS132203
+43.155.149.0/24	South Korea	Seoul	AS139341
+43.155.150.0/23	South Korea	Seoul	AS132203
+43.155.152.0/21	South Korea	Seoul	AS132203
+43.155.160.0/19	South Korea	Seoul	AS132203
+43.155.192.0/18	South Korea	Seoul	AS132203
+43.156.0.0/16	Singapore	Singapore	AS132203
+43.157.0.0/17	Germany	Frankfurt am Main	AS132203
+43.157.128.0/18	Brazil	São Paulo	AS132203
+43.157.192.0/18	Indonesia	Jakarta	AS132203
+43.158.0.0/17	Germany	Frankfurt am Main	AS132203
+43.159.0.0/20	Hong Kong	Hong Kong	AS132203
+43.159.16.0/20	Singapore	Singapore	AS132203
+43.159.32.0/19	Singapore	Singapore	AS132203
+43.159.128.0/19	United States	Santa Clara	AS132203
+43.159.160.0/24	United States	Tucumcari	AS132203
+43.159.161.0/24	United States	Santa Clara	AS132203
+43.159.162.0/23	United States	Santa Clara	AS132203
+43.159.164.0/22	United States	Santa Clara	AS132203
+43.159.168.0/21	United States	Santa Clara	AS132203
+43.159.176.0/20	United States	Santa Clara	AS132203
+43.159.192.0/19	Hong Kong	Hong Kong	AS132203
+43.159.224.0/21	Hong Kong	Hong Kong	AS132203
+43.159.232.0/24	Hong Kong	Hong Kong	AS132203
+43.159.233.0/24	Hong Kong	Lau Fau Shan	AS132203
+43.159.234.0/23	Hong Kong	Lau Fau Shan	AS132203
+43.159.236.0/22	Hong Kong	Hong Kong	AS132203
+43.159.240.0/20	Hong Kong	Hong Kong	AS132203
+43.160.0.0/17	Singapore	Singapore	AS132203
+43.160.128.0/19	Singapore	Singapore	AS132203
+43.160.160.0/20	Singapore	Singapore	AS132203
+43.160.192.0/18	Singapore	Singapore	AS132203
+43.161.0.0/18	Japan	Tokyo	AS132203
+43.161.128.0/17	Hong Kong	Hong Kong	AS132203
+43.162.0.0/17	United States	Santa Clara	AS132203
+43.162.128.0/17	Hong Kong	Hong Kong	AS132203
+43.163.0.0/17	Singapore	Singapore	AS132203
+43.163.128.0/24	Hong Kong	Lau Fau Shan	AS132203
+43.163.129.0/24	Hong Kong	Hong Kong	AS132203
+43.163.130.0/23	Hong Kong	Hong Kong	AS132203
+43.163.132.0/22	Hong Kong	Hong Kong	AS132203
+43.163.136.0/21	Hong Kong	Hong Kong	AS132203
+43.163.144.0/20	Hong Kong	Hong Kong	AS132203
+43.163.160.0/19	Hong Kong	Hong Kong	AS132203
+43.163.192.0/18	Japan	Tokyo	AS132203
+43.164.0.0/18	Thailand	Bangkok	AS132203
+43.164.64.0/19	Saudi Arabia	Riyadh	AS132203
+43.164.96.0/23	China	Haidian	AS132203
+43.164.98.0/23	Singapore	Singapore	AS132203
+43.164.100.0/23	China	Haidian	AS132203
+43.164.102.0/24	Singapore	Singapore	AS132203
+43.164.103.0/24	China	Haidian	AS132203
+43.164.104.0/23	China	Haidian	AS132203
+43.164.106.0/24	Singapore	Singapore	AS132203
+43.164.107.0/24	China	Haidian	AS132203
+43.164.108.0/24	China	Haidian	AS132203
+43.164.109.0/24	Singapore	Singapore	AS132203
+43.164.110.0/23	China	Haidian	AS132203
+43.164.112.0/24	Germany	Frankfurt am Main	AS132203
+43.164.113.0/24	China	Haidian	AS132203
+43.164.114.0/24	Singapore	Singapore	AS132203
+43.164.115.0/24	China	Haidian	AS132203
+43.164.116.0/23	China	Haidian	AS132203
+43.164.118.0/24	China	Haidian	AS132203
+43.164.119.0/24	Singapore	Singapore	AS132203
+43.164.120.0/22	Saudi Arabia	Riyadh	AS132203
+43.164.124.0/24	Singapore	Singapore	AS132203
+43.164.125.0/24	China	Haidian	AS132203
+43.164.126.0/23	China	Haidian	AS132203
+43.164.128.0/18	South Korea	Seoul	AS132203
+43.164.192.0/18	Brazil	São Paulo	AS132203
+43.165.0.0/18	Germany	Frankfurt am Main	AS132203
+43.165.64.0/18	United States	Ashburn	AS132203
+43.165.128.0/18	Japan	Tokyo	AS132203
+43.165.192.0/18	Indonesia	Jakarta	AS132203
+43.166.0.0/18	South Korea	Seoul	AS132203
+43.166.64.0/18	Brazil	São Paulo	AS132203
+43.166.128.0/17	United States	Ashburn	AS132203
+43.167.0.0/17	Japan	Tokyo	AS132203
+43.167.128.0/18	Japan	Tokyo	AS132203
+43.167.192.0/19	Japan	Tokyo	AS132203
+43.167.224.0/21	Japan	Tokyo	AS132203
+43.167.232.0/22	Japan	Tokyo	AS132203
+43.167.236.0/23	Japan	Tokyo	AS132203
+43.167.238.0/24	Japan	Tokyo	AS132203
+43.167.239.0/24	Japan	Shibuya City	AS132203
+43.167.240.0/20	Japan	Tokyo	AS132203
+43.171.128.0/18	Thailand	Bangkok	AS132203
+43.171.224.0/19	China	Haidian	AS132203
+43.172.0.0/18	United States	Hamilton	AS132203
+43.172.64.0/18	United States	Santa Clara	AS132203
+43.172.128.0/19	Japan	Osaka	AS132203
+43.172.160.0/19	Singapore	Singapore	AS132203
+43.172.192.0/19	Singapore	Singapore	AS132203
+43.173.0.0/18	Indonesia	Jakarta	AS132203
+43.173.64.0/18	United States	Santa Clara	AS132203
+43.173.128.0/18	Singapore	Singapore	AS132203
+43.173.192.0/18	Thailand	Bangkok	AS132203
+43.174.120.0/23	Singapore	Singapore	AS21859
+43.229.152.0/24	India	Mumbai	AS21859
+43.242.137.0/24	Thailand	Bangkok	AS21859
+43.243.195.0/24	Indonesia	Jakarta	AS21859
+49.51.32.0/20	United States	Santa Clara	AS132203
+49.51.48.0/22	United States	Santa Clara	AS132203
+49.51.52.0/23	United States	Santa Clara	AS132203
+49.51.64.0/20	United States	Santa Clara	AS132203
+49.51.80.0/21	United States	Ashburn	AS132203
+49.51.128.0/19	Germany	Frankfurt am Main	AS132203
+49.51.160.0/20	Germany	Frankfurt am Main	AS132203
+49.51.176.0/20	United States	Santa Clara	AS132203
+49.51.192.0/19	United States	Santa Clara	AS132203
+49.51.224.0/23	United States	Santa Clara	AS132203
+49.51.228.0/22	United States	Santa Clara	AS132203
+49.51.232.0/21	United States	Santa Clara	AS132203
+49.51.240.0/20	United States	Santa Clara	AS132203
+98.96.192.0/22	United States	Dallas	AS21859
+98.96.196.0/23	United States	San Jose	AS21859
+98.96.198.0/23	United States	New York	AS21859
+98.96.200.0/23	United States	Atlanta	AS21859
+98.96.202.0/23	United States	Seattle	AS21859
+98.96.204.0/22	United States	Dallas	AS21859
+98.96.208.0/22	United States	Seattle	AS21859
+98.96.212.0/22	United States	Miami	AS21859
+98.96.216.0/23	United States	Ashburn	AS21859
+98.96.218.0/24	United States	Ashburn	AS21859
+98.96.219.0/24	United States	Miami	AS21859
+98.96.220.0/24	United States	Los Angeles	AS21859
+98.96.221.0/24	United States	Ashburn	AS62610
+98.96.222.0/23	United States	Seattle	AS21859
+98.96.224.0/24	United States	Los Angeles	AS21859
+98.96.225.0/24	United States	Los Angeles	AS62610
+98.96.226.0/24	United States	Diamond Bar	AS150436
+98.96.227.0/24	United States	Los Angeles	AS21859
+98.96.228.0/22	United States	Miami	AS21859
+98.96.234.0/23	United States	Ashburn	AS21859
+98.96.236.0/22	United States	Seattle	AS21859
+98.96.240.0/24	United States	Los Angeles	AS62610
+98.96.241.0/24	United States	Los Angeles	AS21859
+98.96.242.0/23	United States	Los Angeles	AS21859
+98.96.244.0/23	United States	San Jose	AS21859
+98.96.246.0/23	United States	Los Angeles	AS21859
+98.96.251.0/24	Mexico	Mexico City	AS21859
+98.96.252.0/22	United States	Seattle	AS21859
+98.98.0.0/23	Peru	Lima	AS21859
+98.98.2.0/23	Brazil	São Paulo	AS21859
+98.98.4.0/23	Brazil	São Paulo	AS21859
+98.98.6.0/23	Colombia	Bogotá	AS21859
+98.98.9.0/24	Chile	Santiago	AS21859
+98.98.10.0/23	Argentina	Buenos Aires	AS21859
+98.98.12.0/22	Brazil	Fortaleza	AS21859
+98.98.16.0/23	Brazil	Rio de Janeiro	AS21859
+98.98.18.0/23	Brazil	São Paulo	AS21859
+98.98.21.0/24	Mexico	Cristo Rey	AS21859
+98.98.22.0/24	Brazil	São Paulo	AS21859
+98.98.23.0/24	Brazil	São Paulo	AS62610
+98.98.24.0/23	Brazil	São Paulo	AS21859
+98.98.26.0/24	Colombia	Bogotá	AS21859
+98.98.27.0/24	Argentina	Buenos Aires	AS21859
+98.98.28.0/24	Chile	Santiago	AS21859
+98.98.29.0/24	Brazil	Fortaleza	AS21859
+98.98.30.0/23	Brazil	São Paulo	AS21859
+98.98.32.0/24	Brazil	Fortaleza	AS21859
+98.98.33.0/24	Mexico	Acequia Blanca	AS21859
+98.98.34.0/24	Mexico	Mexico City	AS21859
+98.98.35.0/24	Malaysia	Kuala Lumpur	AS21859
+98.98.36.0/24	Thailand	Bangkok	AS21859
+98.98.37.0/24	Hong Kong	Hong Kong	AS21859
+98.98.38.0/23	Vietnam	Hanoi	AS21859
+98.98.40.0/22	Philippines	Manila	AS21859
+98.98.44.0/23	Japan	Tokyo	AS21859
+98.98.46.0/23	Malaysia	Kuala Lumpur	AS21859
+98.98.48.0/22	Hong Kong	Hong Kong	AS21859
+98.98.52.0/23	Malaysia	Kuala Lumpur	AS21859
+98.98.54.0/24	Australia	Melbourne	AS21859
+98.98.55.0/24	South Korea	Seoul	AS21859
+98.98.56.0/22	South Korea	Seoul	AS21859
+98.98.60.0/22	Taiwan	Taipei	AS21859
+98.98.64.0/23	United States	San Jose	AS21859
+98.98.66.0/23	United States	New York	AS21859
+98.98.68.0/24	Colombia	Bogotá	AS21859
+98.98.69.0/24	United States	Miami	AS21859
+98.98.70.0/23	United States	Ashburn	AS21859
+98.98.72.0/23	United States	Chicago	AS21859
+98.98.74.0/23	United States	Dallas	AS21859
+98.98.76.0/23	Brazil	São Paulo	AS21859
+98.98.78.0/23	United States	New York	AS21859
+98.98.80.0/22	United States	Los Angeles	AS21859
+98.98.84.0/23	United States	Ashburn	AS21859
+98.98.86.0/23	United States	Los Angeles	AS21859
+98.98.88.0/24	Finland	Helsinki	AS21859
+98.98.89.0/24	United States	New York	AS21859
+98.98.90.0/23	United States	Los Angeles	AS21859
+98.98.92.0/22	United States	Los Angeles	AS21859
+98.98.96.0/23	United States	Chicago	AS21859
+98.98.99.0/24	United States	New York	AS21859
+98.98.100.0/24	United States	New York	AS21859
+98.98.101.0/24	United States	Chicago	AS21859
+98.98.102.0/24	Japan	Tokyo	AS21859
+98.98.104.0/23	Vietnam	Ho Chi Minh City	AS21859
+98.98.106.0/23	South Korea	Seoul	AS21859
+98.98.110.0/23	Japan	Tokyo	AS21859
+98.98.112.0/23	Singapore	Singapore	AS21859
+98.98.114.0/24	Taiwan	Taipei	AS21859
+98.98.115.0/24	Taiwan	Taoyuan	AS21859
+98.98.116.0/22	Indonesia	Jakarta	AS21859
+98.98.120.0/21	Singapore	Singapore	AS21859
+98.98.128.0/23	Italy	Milan	AS21859
+98.98.130.0/23	Türkiye	Istanbul	AS21859
+98.98.132.0/23	Netherlands	Amsterdam	AS21859
+98.98.134.0/24	Netherlands	Amsterdam	AS62610
+98.98.135.0/24	Netherlands	Amsterdam	AS21859
+98.98.136.0/22	Russia	Moscow	AS21859
+98.98.140.0/23	France	Marseille	AS21859
+98.98.142.0/23	United Kingdom	London	AS21859
+98.98.144.0/23	France	Paris	AS21859
+98.98.146.0/23	United Kingdom	London	AS21859
+98.98.148.0/23	Italy	Milan	AS21859
+98.98.150.0/23	Türkiye	Istanbul	AS21859
+98.98.152.0/23	United Kingdom	London	AS21859
+98.98.154.0/23	Türkiye	Istanbul	AS21859
+98.98.156.0/24	Germany	Frankfurt am Main	AS21859
+98.98.157.0/24	Germany	Frankfurt am Main	AS396982
+98.98.158.0/23	Germany	Frankfurt am Main	AS21859
+98.98.162.0/24	Germany	Frankfurt am Main	AS21859
+98.98.163.0/24	United States	Miami	AS21859
+98.98.164.0/22	Germany	Frankfurt am Main	AS21859
+98.98.168.0/24	Finland	Helsinki	AS21859
+98.98.169.0/24	Chile	Santiago	AS21859
+98.98.170.0/23	Spain	Madrid	AS21859
+98.98.172.0/24	Finland	Helsinki	AS21859
+98.98.173.0/24	Argentina	Buenos Aires	AS21859
+98.98.174.0/23	Sweden	Stockholm	AS21859
+98.98.178.0/23	Spain	Madrid	AS21859
+98.98.182.0/24	Brazil	Fortaleza	AS21859
+98.98.183.0/24	Nigeria	Lagos	AS21859
+98.98.185.0/24	Netherlands	Amsterdam	AS21859
+98.98.186.0/24	Colombia	Bogotá	AS21859
+98.98.187.0/24	Argentina	Buenos Aires	AS21859
+98.98.189.0/24	Kenya	Nairobi	AS21859
+98.98.190.0/24	Sweden	Stockholm	AS21859
+98.98.191.0/24	United States	Miami	AS21859
+98.98.192.0/24	Saudi Arabia	Jeddah	AS21859
+98.98.193.0/24	Australia	Sydney	AS21859
+98.98.194.0/23	Hong Kong	Hong Kong	AS21859
+98.98.196.0/23	Nigeria	Lagos	AS21859
+98.98.198.0/24	Saudi Arabia	Riyadh	AS21859
+98.98.199.0/24	United Kingdom	London	AS21859
+98.98.200.0/23	Netherlands	Amsterdam	AS21859
+98.98.202.0/23	South Africa	Johannesburg	AS21859
+98.98.204.0/23	France	Paris	AS21859
+98.98.206.0/23	United Kingdom	London	AS21859
+98.98.208.0/23	Türkiye	Istanbul	AS21859
+98.98.210.0/23	United Kingdom	London	AS21859
+98.98.212.0/22	Germany	Frankfurt am Main	AS21859
+98.98.216.0/24	Russia	Moscow	AS137280
+98.98.217.0/24	Russia	Moscow	AS21859
+98.98.218.0/23	Germany	Frankfurt am Main	AS21859
+98.98.220.0/23	France	Marseille	AS21859
+98.98.222.0/24	Mexico	Mexico City	AS21859
+98.98.223.0/24	Saudi Arabia	Jeddah	AS21859
+98.98.225.0/24	Japan	Tokyo	AS21859
+98.98.226.0/23	Singapore	Singapore	AS21859
+98.98.228.0/24	Indonesia	Jakarta	AS21859
+98.98.229.0/24	Nigeria	Lagos	AS21859
+98.98.232.0/24	Singapore	Singapore	AS21859
+98.98.233.0/24	Hong Kong	Hong Kong	AS21859
+98.98.235.0/24	United Arab Emirates	Dubai	AS21859
+98.98.236.0/24	United Arab Emirates	Dubai	AS21859
+98.98.237.0/24	Saudi Arabia	Jeddah	AS21859
+98.98.238.0/24	United Arab Emirates	Dubai	AS21859
+98.98.239.0/24	Saudi Arabia	Jeddah	AS21859
+98.98.240.0/22	United Arab Emirates	Dubai	AS21859
+98.98.244.0/23	Israel	Tel Aviv	AS21859
+98.98.248.0/24	Saudi Arabia	Jeddah	AS21859
+98.98.249.0/24	United Arab Emirates	Fujairah	AS21859
+98.98.250.0/23	United Arab Emirates	Fujairah	AS21859
+98.98.252.0/24	Qatar	Doha	AS21859
+98.98.253.0/24	Mexico	Mexico City	AS21859
+98.98.254.0/24	Saudi Arabia	Jeddah	AS21859
+98.98.255.0/24	Saudi Arabia	Riyadh	AS21859
+101.32.0.0/18	Hong Kong	Hong Kong	AS132203
+101.32.64.0/22	Hong Kong	Lau Fau Shan	AS132203
+101.32.68.0/22	Vietnam	Ho Chi Minh City	AS132203
+101.32.72.0/21	Vietnam	Ho Chi Minh City	AS132203
+101.32.94.0/23	Japan	Yokohama	AS132203
+101.32.96.0/23	Japan	Tokyo	AS132203
+101.32.98.0/23	Japan	Chiyoda City	AS132203
+101.32.100.0/23	Japan	Chiyoda City	AS132203
+101.32.102.0/23	Japan	Yokohama	AS132203
+101.32.104.0/21	Singapore	Singapore	AS132203
+101.32.112.0/20	Singapore	Singapore	AS132203
+101.32.128.0/19	Singapore	Singapore	AS132203
+101.32.160.0/20	Singapore	Singapore	AS132203
+101.32.176.0/20	Hong Kong	Hong Kong	AS132203
+101.32.192.0/19	Hong Kong	Hong Kong	AS132203
+101.32.224.0/22	Thailand	Sam Sen Nai	AS132203
+101.32.238.0/23	Singapore	Singapore	AS132203
+101.32.240.0/20	Singapore	Singapore	AS132203
+104.166.128.0/23	Indonesia	Jakarta	AS21859
+104.166.130.0/23	United Arab Emirates	Fujairah	AS21859
+104.166.132.0/23	France	Marseille	AS21859
+104.166.134.0/23	France	Paris	AS21859
+104.166.136.0/22	Egypt	Cairo	AS21859
+104.166.140.0/22	Germany	Frankfurt am Main	AS21859
+104.166.144.0/22	Nigeria	Lagos	AS21859
+104.166.148.0/22	Russia	Moscow	AS21859
+104.166.152.0/22	Germany	Frankfurt am Main	AS21859
+104.166.156.0/23	Turkey	Istanbul	AS21859
+104.166.158.0/24	Netherlands	Amsterdam	AS29752
+104.166.159.0/24	Netherlands	Amsterdam	AS21859
+104.166.160.0/23	United Kingdom	London	AS21859
+104.166.162.0/24	Malaysia	Kuala Lumpur	AS21859
+104.166.163.0/24	Thailand	Bangkok	AS21859
+104.166.164.0/24	Argentina	Godoy Cruz	AS21859
+104.166.165.0/24	Colombia	Bogotá	AS21859
+104.166.166.0/24	Finland	Helsinki	AS21859
+104.166.167.0/24	Argentina	Buenos Aires	AS21859
+104.166.168.0/22	Italy	Milan	AS21859
+104.166.172.0/24	Japan	Tokyo	AS21859
+104.166.173.0/24	United Arab Emirates	Fujairah	AS21859
+104.166.174.0/24	Türkiye	Istanbul	AS21859
+104.166.175.0/24	Russia	Moscow	AS21859
+104.166.176.0/22	Türkiye	Istanbul	AS21859
+104.166.182.0/24	Russia	Moscow	AS21859
+104.166.183.0/24	Germany	Frankfurt am Main	AS21859
+104.166.184.0/24	Russia	Moscow	AS21859
+104.166.185.0/24	France	Marseille	AS21859
+104.166.186.0/23	Russia	Moscow	AS21859
+104.166.188.0/23	Netherlands	Amsterdam	AS21859
+104.166.190.0/24	France	Marseille	AS21859
+104.166.191.0/24	Russia	Moscow	AS21859
+107.155.0.0/24	United States	Los Angeles	AS21859
+107.155.1.0/24	United States	Diamond Bar	AS21859
+107.155.2.0/24	United States	San Jose	AS21859
+107.155.3.0/24	United States	Seattle	AS21859
+107.155.4.0/24	Germany	Frankfurt am Main	AS21859
+107.155.5.0/24	United States	Dallas	AS21859
+107.155.6.0/24	Vietnam	Ho Chi Minh City	AS21859
+107.155.7.0/24	United States	Ashburn	AS21859
+107.155.8.0/24	United States	Miami	AS21859
+107.155.9.0/24	Philippines	Manila	AS21859
+107.155.10.0/24	Russia	Moscow	AS21859
+107.155.11.0/24	Japan	Osaka	AS21859
+107.155.12.0/23	Singapore	Singapore	AS21859
+107.155.14.0/24	United States	Chicago	AS21859
+107.155.15.0/24	Japan	Tokyo	AS135377
+107.155.16.0/24	Germany	Frankfurt am Main	AS21859
+107.155.17.0/24	France	Paris	AS21859
+107.155.18.0/24	Australia	Melbourne	AS21859
+107.155.19.0/24	Spain	Madrid	AS21859
+107.155.20.0/24	United Arab Emirates	Dubai	AS21859
+107.155.21.0/24	Indonesia	Jakarta	AS21859
+107.155.22.0/24	Netherlands	Amsterdam	AS21859
+107.155.23.0/24	Singapore	Singapore	AS21859
+107.155.24.0/24	Singapore	Singapore	AS21859
+107.155.25.0/24	Hong Kong	Hong Kong	AS21859
+107.155.26.0/24	Malaysia	Kuala Lumpur	AS21859
+107.155.27.0/24	Thailand	Bangkok	AS21859
+107.155.28.0/24	South Korea	Seoul	AS21859
+107.155.29.0/24	Japan	Tokyo	AS21859
+107.155.30.0/24	Taiwan	Kaohsiung	AS3462
+107.155.31.0/24	India	Mumbai	AS21859
+107.155.32.0/24	Mexico	México	AS21859
+107.155.33.0/24	Indonesia	Jakarta	AS21859
+107.155.34.0/24	South Korea	Seoul	AS21859
+107.155.35.0/24	South Africa	Johannesburg	AS21859
+107.155.36.0/24	United States	Dallas	AS21859
+107.155.37.0/24	South Korea	Seoul	AS21859
+107.155.38.0/23	Thailand	Bangkok	AS21859
+107.155.40.0/23	India	Hyderabad	AS21859
+107.155.42.0/24	United States	Chicago	AS21859
+107.155.43.0/24	South Korea	Seoul	AS135377
+107.155.44.0/24	United States	Dallas	AS21859
+107.155.45.0/24	South Korea	Yongsan-dong	AS135377
+107.155.46.0/23	India	Kolkata	AS21859
+107.155.48.0/24	United States	Washington	AS135377
+107.155.49.0/24	Germany	Frankfurt am Main	AS21859
+107.155.50.0/24	Thailand	Bangkok	AS135377
+107.155.51.0/24	Russia	Moscow	AS137280
+107.155.52.0/23	Russia	Moscow	AS137280
+107.155.54.0/24	Vietnam	Ho Chi Minh City	AS21859
+107.155.55.0/24	Singapore	Singapore	AS135377
+107.155.56.0/24	Singapore	Singapore	AS135377
+107.155.57.0/24	United States	San Jose	AS21859
+107.155.58.0/24	Taiwan	Taipei	AS21859
+107.155.59.0/24	United States	New York City	AS21859
+107.155.60.0/24	United Arab Emirates	Dubai	AS135377
+107.155.61.0/24	Hong Kong	Hong Kong	AS21859
+107.155.62.0/24	Vietnam	Ho Chi Minh City	AS21859
+107.155.63.0/24	India	Mumbai	AS21859
+128.1.0.0/24	Singapore	Singapore	AS21859
+128.1.1.0/24	Netherlands	Amsterdam	AS21859
+128.1.2.0/24	Singapore	Singapore	AS21859
+128.1.3.0/24	United States	Diamond Bar	AS21859
+128.1.4.0/24	United States	Dallas	AS21859
+128.1.5.0/24	Singapore	Singapore	AS21859
+128.1.6.0/24	Singapore	Singapore	AS21859
+128.1.7.0/24	United States	Diamond Bar	AS21859
+128.1.8.0/23	Thailand	Bangkok	AS21859
+128.1.10.0/24	Indonesia	Jakarta	AS21859
+128.1.11.0/24	Singapore	Singapore	AS21859
+128.1.12.0/24	Hong Kong	Hong Kong	AS62610
+128.1.13.0/24	Hong Kong	Hong Kong	AS21859
+128.1.14.0/24	Vietnam	Hanoi	AS21859
+128.1.15.0/24	Hong Kong	Hong Kong	AS21859
+128.1.16.0/23	United States	Diamond Bar	AS21859
+128.1.18.0/24	Japan	Tokyo	AS21859
+128.1.19.0/24	United States	Chicago	AS21859
+128.1.20.0/23	United States	Chicago	AS21859
+128.1.22.0/23	Germany	Frankfurt am Main	AS21859
+128.1.24.0/24	Hong Kong	Hong Kong	AS21859
+128.1.25.0/24	United States	Chicago	AS21859
+128.1.26.0/23	Japan	Tokyo	AS21859
+128.1.28.0/24	United States	San Jose	AS21859
+128.1.29.0/24	Singapore	Singapore	AS21859
+128.1.30.0/23	Hong Kong	Hong Kong	AS21859
+128.1.32.0/24	Taiwan	Taipei	AS135377
+128.1.33.0/24	Singapore	Singapore	AS21859
+128.1.34.0/24	Germany	Frankfurt am Main	AS21859
+128.1.35.0/24	Thailand	Bangkok	AS21859
+128.1.36.0/24	South Korea	Seoul	AS21859
+128.1.37.0/24	Vietnam	Hanoi	AS21859
+128.1.38.0/24	Singapore	Singapore	AS135377
+128.1.39.0/24	Thailand	Bangkok	AS135377
+128.1.40.0/24	Singapore	Singapore	AS135377
+128.1.41.0/24	United States	Ashburn	AS135377
+128.1.42.0/24	Germany	Frankfurt am Main	AS135377
+128.1.43.0/24	Russia	Moscow	AS135377
+128.1.44.0/24	Thailand	Bangkok	AS135377
+128.1.45.0/24	Vietnam	Hanoi	AS21859
+128.1.46.0/24	Russia	Moscow	AS135377
+128.1.47.0/24	United States	Ashburn	AS135377
+128.1.48.0/23	Japan	Tokyo	AS135377
+128.1.50.0/24	Vietnam	Hanoi	AS21859
+128.1.51.0/24	Russia	Moscow	AS21859
+128.1.52.0/24	Malaysia	Kuala Lumpur	AS21859
+128.1.53.0/24	Brazil	São Paulo	AS21859
+128.1.54.0/24	Indonesia	Batam	AS21859
+128.1.55.0/24	Russia	Moscow	AS21859
+128.1.56.0/24	South Africa	Johannesburg	AS21859
+128.1.57.0/24	Philippines	Manila	AS21859
+128.1.58.0/24	Philippines	Manila	AS21859
+128.1.59.0/24	United Arab Emirates	Dubai	AS21859
+128.1.60.0/24	Vietnam	Ho Chi Minh City	AS21859
+128.1.61.0/24	Singapore	Singapore	AS21859
+128.1.62.0/24	Hong Kong	Hong Kong	AS21859
+128.1.63.0/24	Germany	Frankfurt am Main	AS21859
+128.1.64.0/24	Taiwan	Taipei	AS21859
+128.1.65.0/24	Japan	Tokyo	AS21859
+128.1.66.0/24	Hong Kong	Hong Kong	AS9304
+128.1.67.0/24	Chile	Santiago	AS21859
+128.1.68.0/23	Philippines	Manila	AS21859
+128.1.70.0/24	Pakistan	Karachi	AS21859
+128.1.71.0/24	Hong Kong	Hong Kong	AS21859
+128.1.72.0/24	Taiwan	Taipei	AS9304
+128.1.73.0/24	Singapore	Singapore	AS21859
+128.1.74.0/24	United States	Los Angeles	AS21859
+128.1.75.0/24	United States	Miami	AS21859
+128.1.76.0/24	South Korea	Seoul	AS21859
+128.1.77.0/24	France	Paris	AS21859
+128.1.78.0/24	Germany	Frankfurt am Main	AS21859
+128.1.79.0/24	Thailand	Bangkok	AS135377
+128.1.80.0/24	United States	Miami	AS21859
+128.1.81.0/24	Japan	Tokyo	AS21859
+128.1.82.0/23	Japan	Tokyo	AS21859
+128.1.84.0/24	United Kingdom	London	AS21859
+128.1.85.0/24	United States	Los Angeles	AS21859
+128.1.86.0/24	United States	San Jose	AS21859
+128.1.87.0/24	Singapore	Singapore	AS21859
+128.1.88.0/24	United States	Diamond Bar	AS21859
+128.1.89.0/24	United States	Ashburn	AS21859
+128.1.90.0/24	Mexico	Mexico City	AS21859
+128.1.91.0/24	United Kingdom	London	AS21859
+128.1.92.0/23	India	Chennai	AS21859
+128.1.94.0/24	India	Chennai	AS21859
+128.1.95.0/24	Singapore	Singapore	AS21859
+128.1.96.0/24	United States	Dallas	AS21859
+128.1.97.0/24	Hong Kong	Hong Kong	AS21859
+128.1.98.0/24	United States	Diamond Bar	AS21859
+128.1.99.0/24	Singapore	Singapore	AS21859
+128.1.100.0/24	Türkiye	Istanbul	AS21859
+128.1.101.0/24	Malaysia	Kuala Lumpur	AS21859
+128.1.102.0/24	Taiwan	Kaohsiung	AS3462
+128.1.103.0/24	Singapore	Singapore	AS21859
+128.1.104.0/23	India	Bengaluru	AS21859
+128.1.106.0/24	India	Bengaluru	AS21859
+128.1.107.0/24	Taiwan	Taipei	AS21859
+128.1.108.0/24	Thailand	Bangkok	AS21859
+128.1.109.0/24	Indonesia	Jakarta	AS21859
+128.1.110.0/24	Japan	Tokyo	AS21859
+128.1.111.0/24	United States	Miami	AS62610
+128.1.112.0/23	United States	Los Angeles	AS21859
+128.1.114.0/23	Mexico	Mexico City	AS21859
+128.1.116.0/24	United States	Dallas	AS21859
+128.1.117.0/24	United States	Los Angeles	AS21859
+128.1.118.0/24	Argentina	Buenos Aires	AS62610
+128.1.119.0/24	Japan	Tokyo	AS21859
+128.1.120.0/23	Germany	Frankfurt am Main	AS62610
+128.1.122.0/24	India	Delhi	AS153259
+128.1.123.0/24	Germany	Frankfurt am Main	AS62610
+128.1.124.0/24	Myanmar	Yangon	AS21859
+128.1.125.0/24	South Korea	Seoul	AS21859
+128.1.126.0/24	Vietnam	Ho Chi Minh City	AS21859
+128.1.127.0/24	Vietnam	Ho Chi Minh City	AS150436
+128.1.128.0/24	United States	Diamond Bar	AS21859
+128.1.129.0/24	Argentina	Buenos Aires	AS21859
+128.1.130.0/24	Chile	Santiago	AS21859
+128.1.131.0/24	Hong Kong	Hong Kong	AS135377
+128.1.132.0/22	Hong Kong	Hong Kong	AS135377
+128.1.136.0/23	Hong Kong	Hong Kong	AS135377
+128.1.138.0/24	Hong Kong	Hong Kong	AS135377
+128.1.139.0/24	United States	Los Angeles	AS21859
+128.1.140.0/24	United States	Chicago	AS21859
+128.1.141.0/24	Taiwan	Taipei	AS21859
+128.1.142.0/23	United States	Los Angeles	AS21859
+128.1.144.0/24	United States	Los Angeles	AS21859
+128.1.145.0/24	Hong Kong	Hong Kong	AS21859
+128.1.146.0/24	United States	Los Angeles	AS21859
+128.1.147.0/24	Singapore	Singapore	AS62610
+128.1.148.0/24	United Arab Emirates	Dubai	AS21859
+128.1.149.0/24	Taiwan	Taipei	AS21859
+128.1.150.0/24	Hong Kong	Hong Kong	AS21859
+128.1.151.0/24	United States	Miami	AS21859
+128.1.152.0/24	Hong Kong	Hong Kong	AS21859
+128.1.153.0/24	Indonesia	Jakarta	AS62610
+128.1.154.0/24	South Africa	Johannesburg	AS21859
+128.1.155.0/24	Taiwan	Taipei	AS21859
+128.1.156.0/24	Hong Kong	Hong Kong	AS21859
+128.1.157.0/24	Japan	Tokyo	AS21859
+128.1.158.0/24	United States	Diamond Bar	AS21859
+128.1.159.0/24	Hong Kong	Hong Kong	AS21859
+128.1.160.0/23	Malaysia	Kuala Lumpur	AS21859
+128.1.162.0/24	United States	Ashburn	AS62610
+128.1.163.0/24	United States	Los Angeles	AS21859
+128.1.164.0/24	United States	Los Angeles	AS21859
+128.1.165.0/24	Peru	Lima	AS21859
+128.1.166.0/23	United States	Los Angeles	AS21859
+128.1.168.0/24	United States	Diamond Bar	AS21859
+128.1.169.0/24	Malaysia	Kuala Lumpur	AS150436
+128.1.170.0/24	Hong Kong	Hong Kong	AS21859
+128.1.171.0/24	United Kingdom	London	AS21859
+128.1.172.0/24	United States	Miami	AS21859
+128.1.173.0/24	Kenya	Nairobi	AS21859
+128.1.174.0/24	United States	Miami	AS21859
+128.1.175.0/24	Australia	Sydney	AS21859
+128.1.176.0/24	Indonesia	Jakarta	AS21859
+128.1.177.0/24	United States	Los Angeles	AS21859
+128.1.178.0/24	Indonesia	Jakarta	AS21859
+128.1.179.0/24	Argentina	Valentín Alsina	AS21859
+128.1.180.0/24	United States	Dallas	AS62610
+128.1.181.0/24	United States	Washington	AS21859
+128.1.182.0/24	United States	Dallas	AS21859
+128.1.183.0/24	United States	Los Angeles	AS21859
+128.1.184.0/24	United States	Los Angeles	AS21859
+128.1.185.0/24	United States	Dallas	AS21859
+128.1.186.0/24	Singapore	Singapore	AS21859
+128.1.187.0/24	United States	Washington	AS21859
+128.1.188.0/24	Singapore	Singapore	AS21859
+128.1.189.0/24	United Kingdom	London	AS21859
+128.1.190.0/24	United States	Miami	AS21859
+128.1.191.0/24	United States	Diamond Bar	AS21859
+128.1.192.0/24	Kenya	Nairobi	AS21859
+128.1.193.0/24	United States	Los Angeles	AS21859
+128.1.194.0/24	France	Marseille	AS21859
+128.1.195.0/24	United States	Dallas	AS62610
+128.1.196.0/24	France	Marseille	AS21859
+128.1.197.0/24	Vietnam	Hanoi	AS21859
+128.1.198.0/24	Finland	Helsinki	AS21859
+128.1.199.0/24	United States	Dallas	AS21859
+128.1.200.0/24	Peru	Lima	AS21859
+128.1.201.0/24	United States	Los Angeles	AS21859
+128.1.202.0/24	Mexico	México	AS21859
+128.1.203.0/24	Canada	Vancouver	AS21859
+128.1.204.0/24	United States	Los Angeles	AS21859
+128.1.205.0/24	Netherlands	Amsterdam	AS21859
+128.1.206.0/24	United States	Dallas	AS29752
+128.1.207.0/24	United States	Los Angeles	AS21859
+128.1.208.0/23	Philippines	Manila	AS21859
+128.1.210.0/23	Vietnam	Ho Chi Minh City	AS21859
+128.1.212.0/24	United States	Los Angeles	AS21859
+128.1.213.0/24	Malaysia	Kuala Lumpur	AS21859
+128.1.214.0/24	Japan	Tokyo	AS21859
+128.1.215.0/24	United States	Los Angeles	AS21859
+128.1.216.0/24	Germany	Frankfurt am Main	AS29752
+128.1.217.0/24	United States	Los Angeles	AS13444
+128.1.218.0/24	Colombia	Bogotá	AS21859
+128.1.219.0/24	Brazil	São Paulo	AS21859
+128.1.220.0/24	United States	Los Angeles	AS21859
+128.1.221.0/24	Taiwan	Taipei	AS21859
+128.1.222.0/24	Taiwan	Taipei	AS21859
+128.1.223.0/24	United States	New York	AS21859
+128.1.224.0/24	United Arab Emirates	Dubai	AS21859
+128.1.225.0/24	Taiwan	Taipei	AS21859
+128.1.226.0/24	Philippines	Manila	AS21859
+128.1.227.0/24	Indonesia	Jakarta	AS21859
+128.1.228.0/24	Indonesia	Medan	AS21859
+128.1.229.0/24	Brazil	São Paulo	AS21859
+128.1.230.0/24	South Africa	Johannesburg	AS21859
+128.1.231.0/24	Singapore	Singapore	AS21859
+128.1.232.0/24	Singapore	Singapore	AS21859
+128.1.233.0/24	Germany	Frankfurt am Main	AS21859
+128.1.234.0/24	Brazil	São Paulo	AS21859
+128.1.235.0/24	Thailand	Bangkok	AS150436
+128.1.236.0/24	Brazil	São Paulo	AS21859
+128.1.237.0/24	United States	Los Angeles	AS62610
+128.1.238.0/24	Canada	Toronto	AS21859
+128.1.239.0/24	Brazil	São Paulo	AS21859
+128.1.240.0/24	Brazil	Sao Paulo	AS21859
+128.1.241.0/24	Sweden	Stockholm	AS21859
+128.1.242.0/23	Brazil	São Paulo	AS21859
+128.1.244.0/23	United States	Los Angeles	AS21859
+128.1.246.0/24	Singapore	Singapore	AS21859
+128.1.247.0/24	United States	Los Angeles	AS21859
+128.1.248.0/24	United States	Los Angeles	AS21859
+128.1.249.0/24	Finland	Helsinki	AS21859
+128.1.250.0/24	United States	Los Angeles	AS62610
+128.1.251.0/24	Singapore	Singapore	AS21859
+128.1.252.0/24	Mexico	Mexico City	AS21859
+128.1.253.0/24	Canada	Toronto	AS21859
+128.1.254.0/23	United Arab Emirates	Fujairah	AS21859
+128.14.0.0/24	United States	Los Angeles	AS48274
+128.14.1.0/24	Vietnam	Ho Chi Minh City	AS21859
+128.14.2.0/24	Vietnam	Ho Chi Minh City	AS21859
+128.14.3.0/24	United States	Seattle	AS21859
+128.14.4.0/24	Peru	Lima	AS21859
+128.14.5.0/24	Australia	Sydney	AS21859
+128.14.6.0/24	United Kingdom	London	AS21859
+128.14.7.0/24	United Arab Emirates	Dubai	AS21859
+128.14.8.0/24	United States	Los Angeles	AS21859
+128.14.9.0/24	Chile	Santiago	AS21859
+128.14.10.0/23	United States	Los Angeles	AS21859
+128.14.12.0/24	United States	Los Angeles	AS21859
+128.14.13.0/24	France	Marseille	AS29752
+128.14.14.0/23	United States	Los Angeles	AS21859
+128.14.16.0/24	United States	Dallas	AS21859
+128.14.17.0/24	United States	Miami	AS21859
+128.14.18.0/24	United States	Dallas	AS21859
+128.14.19.0/24	United States	Los Angeles	AS21859
+128.14.20.0/24	United States	Los Angeles	AS21859
+128.14.21.0/24	Hong Kong	Hong Kong	AS21859
+128.14.22.0/24	United States	Dallas	AS62610
+128.14.23.0/24	Hong Kong	Hong Kong	AS21859
+128.14.24.0/24	United States	Los Angeles	AS62610
+128.14.25.0/24	United States	Los Angeles	AS174
+128.14.26.0/23	Hong Kong	Hong Kong	AS21859
+128.14.28.0/24	Canada	Toronto	AS21859
+128.14.29.0/24	Russia	Moscow	AS21859
+128.14.30.0/24	France	Marseille	AS62610
+128.14.31.0/24	United States	Los Angeles	AS21859
+128.14.32.0/24	United States	Los Angeles	AS21859
+128.14.33.0/24	Mexico	Mexico City	AS21859
+128.14.34.0/24	United Kingdom	City of London	AS21859
+128.14.35.0/24	Hong Kong	Hong Kong	AS21859
+128.14.36.0/24	United States	Ashburn	AS21859
+128.14.37.0/24	France	Marseille	AS62610
+128.14.38.0/24	Mexico	Mexico City	AS21859
+128.14.39.0/24	Vietnam	Ho Chi Minh City	AS21859
+128.14.40.0/22	United States	Los Angeles	AS21859
+128.14.44.0/23	United States	Los Angeles	AS21859
+128.14.46.0/24	Peru	Lima	AS21859
+128.14.47.0/24	United States	Los Angeles	AS21859
+128.14.48.0/24	United States	Los Angeles	AS21859
+128.14.49.0/24	United States	Washington	AS38854
+128.14.50.0/24	United States	Dallas	AS21859
+128.14.51.0/24	United States	Ashburn	AS21859
+128.14.52.0/24	Kuwait	Kuwait City	AS21859
+128.14.53.0/24	United States	Ashburn	AS21859
+128.14.54.0/24	United States	Seattle	AS21859
+128.14.55.0/24	United States	Los Angeles	AS21859
+128.14.56.0/24	United States	Los Angeles	AS21859
+128.14.57.0/24	Kenya	Nairobi	AS21859
+128.14.58.0/23	United States	Los Angeles	AS21859
+128.14.60.0/24	United States	Los Angeles	AS21859
+128.14.61.0/24	United States	Los Angeles	AS62610
+128.14.62.0/24	Brazil	São Paulo	AS21859
+128.14.63.0/24	Mexico	Mexico City	AS21859
+128.14.64.0/23	United States	Los Angeles	AS21859
+128.14.66.0/24	United States	Los Angeles	AS21859
+128.14.67.0/24	Hong Kong	Hong Kong	AS21859
+128.14.68.0/24	United States	Ashburn	AS62610
+128.14.69.0/24	Indonesia	Jakarta	AS62610
+128.14.70.0/24	United States	Los Angeles	AS62610
+128.14.71.0/24	United States	Los Angeles	AS21859
+128.14.72.0/22	United States	Los Angeles	AS21859
+128.14.76.0/23	United States	Los Angeles	AS21859
+128.14.78.0/24	United States	Los Angeles	AS21859
+128.14.79.0/24	United States	Dallas	AS62610
+128.14.80.0/22	United States	Los Angeles	AS21859
+128.14.84.0/24	United States	Ashburn	AS21859
+128.14.85.0/24	United States	Los Angeles	AS21859
+128.14.86.0/24	United States	San Jose	AS21859
+128.14.87.0/24	Brazil	Rio de Janeiro	AS21859
+128.14.88.0/24	United States	Miami	AS21859
+128.14.89.0/24	Mexico	Mexico City	AS21859
+128.14.90.0/23	Germany	Frankfurt am Main	AS29752
+128.14.92.0/24	Vietnam	Hanoi	AS21859
+128.14.93.0/24	United States	Los Angeles	AS21859
+128.14.94.0/24	United States	Los Angeles	AS21859
+128.14.95.0/24	Colombia	Bogotá	AS21859
+128.14.96.0/22	Hong Kong	Hong Kong	AS21859
+128.14.100.0/23	Hong Kong	Hong Kong	AS21859
+128.14.102.0/23	Mexico	Mexico City	AS21859
+128.14.104.0/21	Singapore	Singapore	AS21859
+128.14.112.0/24	Singapore	Singapore	AS21859
+128.14.113.0/24	Chile	Santiago	AS21859
+128.14.114.0/23	Brazil	São Paulo	AS21859
+128.14.116.0/22	Brazil	São Paulo	AS21859
+128.14.120.0/23	United States	San Jose	AS21859
+128.14.122.0/23	Pakistan	Islamabad	AS21859
+128.14.124.0/23	Pakistan	Islamabad	AS21859
+128.14.126.0/24	United States	Los Angeles	AS21859
+128.14.127.0/24	United States	Ashburn	AS62610
+128.14.128.0/24	United States	Los Angeles	AS21859
+128.14.129.0/24	United States	Atlanta	AS21859
+128.14.130.0/24	United States	Dallas	AS21859
+128.14.131.0/24	United States	Los Angeles	AS21859
+128.14.132.0/24	United States	Los Angeles	AS21859
+128.14.133.0/24	Mexico	Mexico City	AS62610
+128.14.134.0/23	Germany	Frankfurt am Main	AS62610
+128.14.136.0/23	United States	Los Angeles	AS62610
+128.14.138.0/24	Finland	Helsinki	AS21859
+128.14.139.0/24	United States	Los Angeles	AS21859
+128.14.140.0/23	United States	Los Angeles	AS21859
+128.14.142.0/24	Mexico	Mexico City	AS62610
+128.14.143.0/24	United States	Los Angeles	AS21859
+128.14.144.0/24	France	Paris	AS151373
+128.14.145.0/24	United States	Los Angeles	AS62610
+128.14.146.0/23	United States	Los Angeles	AS62610
+128.14.148.0/23	United States	Los Angeles	AS21859
+128.14.150.0/24	Chile	Santiago	AS21859
+128.14.151.0/24	Nigeria	Lagos	AS21859
+128.14.152.0/21	United States	Los Angeles	AS21859
+128.14.160.0/24	United States	Chicago	AS21859
+128.14.161.0/24	Netherlands	Amsterdam	AS29752
+128.14.162.0/23	United States	Los Angeles	AS21859
+128.14.164.0/24	Germany	Frankfurt am Main	AS21859
+128.14.165.0/24	Mexico	Mexico City	AS21859
+128.14.166.0/23	United States	Los Angeles	AS21859
+128.14.168.0/21	United States	Los Angeles	AS21859
+128.14.176.0/22	United States	Los Angeles	AS21859
+128.14.180.0/23	United States	Los Angeles	AS21859
+128.14.182.0/24	Indonesia	Jakarta	AS21859
+128.14.183.0/24	United States	Los Angeles	AS21859
+128.14.184.0/22	United States	Los Angeles	AS21859
+128.14.188.0/23	United States	Los Angeles	AS21859
+128.14.190.0/24	United Arab Emirates	Fujairah	AS21859
+128.14.191.0/24	United Kingdom	London	AS21859
+128.14.192.0/20	United States	Ashburn	AS21859
+128.14.208.0/24	United States	Seattle	AS21859
+128.14.209.0/24	United States	Dallas	AS21859
+128.14.210.0/23	United States	Dallas	AS21859
+128.14.212.0/22	Brazil	São Paulo	AS21859
+128.14.216.0/23	United States	Miami	AS21859
+128.14.218.0/23	United States	Chicago	AS21859
+128.14.220.0/22	Brazil	São Paulo	AS21859
+128.14.224.0/23	Germany	Frankfurt am Main	AS135377
+128.14.226.0/23	Taiwan	Taipei	AS135377
+128.14.228.0/24	United States	Los Angeles	AS135377
+128.14.229.0/24	Taiwan	Taipei	AS135377
+128.14.230.0/24	Taiwan	Taipei	AS135377
+128.14.231.0/24	Russia	Moscow	AS135377
+128.14.232.0/23	Indonesia	Jakarta	AS135377
+128.14.234.0/24	United States	Los Angeles	AS135377
+128.14.235.0/24	United States	Washington	AS135377
+128.14.236.0/23	Taiwan	Taipei	AS135377
+128.14.238.0/24	Brazil	Rio de Janeiro	AS21859
+128.14.239.0/24	Taiwan	Taipei	AS135377
+128.14.240.0/22	United States	Los Angeles	AS21859
+128.14.244.0/23	United States	Los Angeles	AS21859
+128.14.246.0/24	United States	Chicago	AS21859
+128.14.247.0/24	United States	Miami	AS21859
+128.14.248.0/23	Brazil	Rio de Janeiro	AS21859
+128.14.250.0/23	Brazil	São Paulo	AS21859
+128.14.252.0/24	Mexico	Mexico City	AS21859
+128.14.253.0/24	Brazil	São Paulo	AS21859
+128.14.254.0/23	Brazil	São Paulo	AS21859
+150.109.0.0/19	Singapore	Singapore	AS132203
+150.109.32.0/19	Hong Kong	Hong Kong	AS132203
+150.109.64.0/20	Hong Kong	Hong Kong	AS132203
+150.109.80.0/21	South Korea	Seoul	AS132203
+150.109.90.0/23	Singapore	Singapore	AS132203
+150.109.92.0/22	Singapore	Singapore	AS132203
+150.109.96.0/19	Hong Kong	Hong Kong	AS132203
+150.109.128.0/22	South Korea	Seoul	AS132203
+150.109.132.0/22	Singapore	Singapore	AS132203
+150.109.138.0/23	Thailand	Bangkok	AS132203
+150.109.140.0/23	Japan	Tokyo	AS132203
+150.109.142.0/23	Japan	Yokohama	AS132203
+150.109.144.0/20	Hong Kong	Hong Kong	AS132203
+150.109.160.0/19	Thailand	Bangkok	AS132203
+150.109.192.0/20	Japan	Tokyo	AS132203
+150.109.208.0/21	South Korea	Seoul	AS132203
+150.109.216.0/22	South Korea	Seoul	AS132203
+150.109.220.0/23	South Korea	Seoul	AS132203
+150.109.222.0/23	South Korea	Seoul	AS139341
+150.109.224.0/19	South Korea	Seoul	AS132203
+156.59.0.0/21	Hong Kong	Hong Kong	AS21859
+156.59.8.0/21	Singapore	Singapore	AS21859
+156.59.16.0/22	Hong Kong	Hong Kong	AS21859
+156.59.20.0/22	India	Mumbai	AS21859
+156.59.24.0/21	Japan	Tokyo	AS21859
+156.59.32.0/24	Taiwan	Taipei	AS21859
+156.59.33.0/24	Taiwan	Taipei	AS150436
+156.59.34.0/23	Taiwan	Taipei	AS21859
+156.59.36.0/22	Taiwan	Taipei	AS21859
+156.59.40.0/21	South Korea	Seoul	AS21859
+156.59.48.0/23	South Korea	Seoul	AS21859
+156.59.50.0/23	Thailand	Bangkok	AS21859
+156.59.52.0/22	Vietnam	Ho Chi Minh City	AS21859
+156.59.56.0/22	Indonesia	Jakarta	AS21859
+156.59.60.0/23	Philippines	Manila	AS21859
+156.59.62.0/23	Malaysia	Kuala Lumpur	AS21859
+156.59.64.0/22	Bangladesh	Dhaka	AS21859
+156.59.68.0/23	Hong Kong	Hong Kong	AS21859
+156.59.70.0/23	Bangladesh	Dhaka	AS21859
+156.59.72.0/24	Philippines	Cebu City	AS21859
+156.59.74.0/23	Vietnam	Hanoi	AS21859
+156.59.76.0/22	Indonesia	Jakarta	AS21859
+156.59.80.0/21	Hong Kong	Hong Kong	AS21859
+156.59.88.0/23	Malaysia	Kuala Lumpur	AS21859
+156.59.90.0/23	Hong Kong	Hong Kong	AS21859
+156.59.92.0/24	Indonesia	Jakarta	AS21859
+156.59.94.0/23	Vietnam	Ho Chi Minh City	AS21859
+156.59.96.0/21	Hong Kong	Hong Kong	AS21859
+156.59.104.0/22	Indonesia	Jakarta	AS21859
+156.59.108.0/23	Philippines	Manila	AS21859
+156.59.111.0/24	Philippines	Manila	AS21859
+156.59.112.0/24	Philippines	Manila	AS21859
+156.59.113.0/24	Philippines	Manela	AS21859
+156.59.114.0/23	Philippines	Manila	AS21859
+156.59.116.0/24	Indonesia	Jakarta	AS21859
+156.59.117.0/24	Philippines	Davao City	AS21859
+156.59.118.0/24	Philippines	Cebu City	AS21859
+156.59.119.0/24	Hong Kong	Hong Kong	AS21859
+156.59.120.0/23	India	Chennai	AS21859
+156.59.123.0/24	South Korea	Yongsan-dong	AS21859
+156.59.124.0/23	Hong Kong	Hong Kong	AS21859
+156.59.126.0/23	Philippines	Manila	AS21859
+156.59.128.0/21	Vietnam	Ho Chi Minh City	AS21859
+156.59.136.0/21	Vietnam	Hanoi	AS21859
+156.59.144.0/23	Pakistan	Karachi	AS21859
+156.59.146.0/24	Hong Kong	Hong Kong	AS21859
+156.59.147.0/24	Australia	Sydney	AS21859
+156.59.148.0/22	Singapore	Singapore	AS21859
+156.59.152.0/23	Hong Kong	Hong Kong	AS21859
+156.59.154.0/23	Pakistan	Karachi	AS21859
+156.59.156.0/22	Hong Kong	Hong Kong	AS21859
+156.59.160.0/22	Indonesia	Jakarta	AS21859
+156.59.164.0/22	Malaysia	Kuala Lumpur	AS21859
+156.59.168.0/22	Philippines	Manila	AS21859
+156.59.172.0/24	Indonesia	Jakarta	AS21859
+156.59.173.0/24	Indonesia	Surabaya	AS21859
+156.59.174.0/23	Thailand	Bangkok	AS21859
+156.59.176.0/22	Singapore	Singapore	AS21859
+156.59.180.0/22	South Korea	Seoul	AS21859
+156.59.184.0/24	India	Mumbai	AS62610
+156.59.185.0/24	India	Mumbai	AS21859
+156.59.186.0/23	India	Mumbai	AS21859
+156.59.188.0/22	Japan	Tokyo	AS21859
+156.59.192.0/23	Indonesia	Jakarta	AS21859
+156.59.194.0/23	Bangladesh	Dhaka	AS21859
+156.59.196.0/22	Hong Kong	Hong Kong	AS21859
+156.59.200.0/23	Australia	Sydney	AS21859
+156.59.207.0/24	Australia	Melbourne	AS21859
+156.59.208.0/23	Thailand	Bangkok	AS21859
+156.59.210.0/23	India	Chennai	AS21859
+156.59.212.0/24	India	Delhi	AS21859
+156.59.215.0/24	Pakistan	Islamabad	AS21859
+156.59.216.0/24	India	Mumbai	AS63593
+156.59.217.0/24	India	Mumbai	AS21859
+156.59.221.0/24	Australia	Melbourne	AS21859
+156.59.222.0/24	Malaysia	Kuala Lumpur	AS21859
+156.59.224.0/24	Vietnam	Ho Chi Minh City	AS21859
+156.59.225.0/24	Vietnam	Hanoi	AS21859
+156.59.226.0/23	Pakistan	Islamabad	AS21859
+156.59.228.0/22	Japan	Tokyo	AS21859
+156.59.232.0/22	Philippines	Manila	AS21859
+156.59.236.0/23	Hong Kong	Hong Kong	AS21859
+156.59.238.0/23	Singapore	Singapore	AS21859
+156.59.240.0/24	Indonesia	Pekanbaru	AS21859
+156.59.241.0/24	Vietnam	Ho Chi Minh City	AS21859
+156.59.242.0/23	Pakistan	Karachi	AS21859
+156.59.244.0/23	Indonesia	Jakarta	AS21859
+156.59.246.0/24	India	Mumbai	AS21859
+156.59.247.0/24	India	Mumbai	AS153259
+156.59.248.0/23	Indonesia	Jakarta	AS21859
+156.59.250.0/24	Thailand	Bangkok	AS21859
+156.59.251.0/24	Pakistan	Karachi	AS21859
+156.59.252.0/24	Malaysia	Kuala Lumpur	AS21859
+156.59.253.0/24	Pakistan	Islamabad	AS21859
+156.59.254.0/24	Singapore	Singapore	AS21859
+156.59.255.0/24	Saudi Arabia	Jeddah	AS21859
+161.120.0.0/17	United States	Sterling	AS132203
+161.120.128.0/19	Mexico	Querétaro City	AS132203
+161.120.160.0/19	Malaysia	Shah Alam	AS132203
+161.120.192.0/19	Germany	Frankfurt am Main	AS132203
+161.120.224.0/19	Saudi Arabia	Riyadh	AS132203
+162.62.10.0/23	Russia	Moscow	AS132203
+162.62.14.0/23	Russia	Moscow	AS132203
+162.62.42.0/23	Germany	Frankfurt am Main	AS132203
+162.62.48.0/20	Germany	Frankfurt am Main	AS132203
+162.62.64.0/20	Germany	Frankfurt am Main	AS132203
+162.62.80.0/22	Brazil	São José do Rio Preto	AS132203
+162.62.84.0/22	Vietnam	Ho Chi Minh City	AS132203
+162.62.96.0/19	Germany	Frankfurt am Main	AS132203
+162.62.128.0/23	Germany	Frankfurt am Main	AS132203
+162.62.132.0/22	Germany	Frankfurt am Main	AS132203
+162.62.136.0/21	Germany	Frankfurt am Main	AS132203
+162.62.144.0/21	Germany	Frankfurt am Main	AS132203
+162.62.152.0/22	Germany	Frankfurt am Main	AS132203
+162.62.156.0/22	Singapore	Singapore	AS132203
+162.62.160.0/21	Singapore	Singapore	AS132203
+162.62.168.0/22	Singapore	Singapore	AS132203
+162.62.208.0/20	Germany	Frankfurt am Main	AS132203
+162.62.224.0/20	Germany	Frankfurt am Main	AS132203
+162.62.240.0/22	Singapore	Singapore	AS132203
+162.62.244.0/24	Singapore	Singapore	AS132203
+162.62.245.0/24	Netherlands	Amsterdam	AS132203
+162.62.246.0/23	Singapore	Singapore	AS132203
+162.62.248.0/24	Singapore	Singapore	AS132203
+162.62.249.0/24	United States	Denver	AS132203
+162.62.250.0/24	Singapore	Singapore	AS132203
+162.62.253.0/24	Singapore	Singapore	AS132203
+162.62.254.0/24	Netherlands	Amsterdam	AS132203
+162.128.14.0/24	Indonesia	Jakarta	AS21859
+162.128.16.0/24	South Korea	Yongsan-dong	AS21859
+162.128.17.0/24	Myanmar	Yangon	AS21859
+162.128.18.0/23	Myanmar	Yangon	AS21859
+162.128.20.0/24	Singapore	Singapore	AS21859
+162.128.22.0/23	Singapore	Singapore	AS21859
+162.128.26.0/24	Australia	Sydney	AS21859
+162.128.27.0/24	Singapore	Singapore	AS21859
+162.128.32.0/23	Pakistan	Karachi	AS21859
+162.128.34.0/23	Singapore	Singapore	AS21859
+162.128.36.0/23	Taiwan	Taipei	AS21859
+162.128.38.0/23	Japan	Tokyo	AS21859
+162.128.40.0/24	Pakistan	Karachi	AS21859
+162.128.43.0/24	Singapore	Singapore	AS21859
+162.128.44.0/24	Singapore	Singapore	AS21859
+162.128.46.0/23	Singapore	Singapore	AS21859
+162.128.48.0/23	Singapore	Singapore	AS21859
+162.128.50.0/23	Vietnam	Hanoi	AS21859
+162.128.52.0/24	Malaysia	Kuala Lumpur	AS21859
+162.128.53.0/24	Myanmar	Yangon	AS21859
+162.128.54.0/24	Pakistan	Karachi	AS21859
+162.128.55.0/24	Malaysia	Kuala Lumpur	AS21859
+162.128.56.0/24	Hong Kong	Hong Kong	AS21859
+162.128.57.0/24	Saudi Arabia	Jeddah	AS21859
+162.128.58.0/24	Myanmar	Yangon	AS21859
+162.128.59.0/24	Hong Kong	Hong Kong	AS21859
+162.128.60.0/24	Hong Kong	Hong Kong	AS21859
+162.128.61.0/24	Bangladesh	Dhaka	AS21859
+162.128.62.0/24	Bangladesh	Dhaka	AS21859
+162.128.63.0/24	Vietnam	Ho Chi Minh City	AS21859
+162.128.67.0/24	Indonesia	Jakarta	AS21859
+162.128.96.0/24	Pakistan	Karachi	AS21859
+162.128.97.0/24	Singapore	Singapore	AS21859
+162.128.98.0/24	Taiwan	Taipei	AS21859
+162.128.99.0/24	Singapore	Singapore	AS21859
+162.128.100.0/24	Singapore	Singapore	AS21859
+162.128.102.0/24	Hong Kong	Hong Kong	AS21859
+162.128.103.0/24	Taiwan	Taipei	AS21859
+162.128.105.0/24	Hong Kong	Hong Kong	AS21859
+162.128.107.0/24	Egypt	Cairo	AS21859
+162.128.109.0/24	Thailand	Bangkok	AS21859
+162.128.110.0/23	Thailand	Bangkok	AS21859
+162.128.112.0/24	Japan	Osaka	AS21859
+162.128.114.0/23	Taiwan	Taipei	AS21859
+162.128.116.0/23	Australia	Sydney	AS21859
+162.128.118.0/23	Singapore	Singapore	AS21859
+162.128.120.0/24	Singapore	Singapore	AS21859
+162.128.121.0/24	Hong Kong	Hong Kong	AS21859
+162.128.122.0/24	South Korea	Seoul	AS21859
+162.128.123.0/24	Japan	Tokyo	AS21859
+162.128.124.0/23	South Africa	Johannesburg	AS21859
+162.128.126.0/23	Singapore	Singapore	AS21859
+162.128.128.0/23	Malaysia	Kuala Lumpur	AS21859
+162.128.130.0/24	Indonesia	Medan	AS21859
+162.128.131.0/24	Indonesia	Makassar	AS21859
+162.128.133.0/24	Indonesia	Jakarta	AS21859
+162.128.136.0/24	Indonesia	Jakarta	AS21859
+162.128.137.0/24	Hong Kong	Hong Kong	AS21859
+162.128.138.0/24	Hong Kong	Hong Kong	AS21859
+162.128.139.0/24	Thailand	Bangkok	AS21859
+162.128.140.0/23	Vietnam	Hanoi	AS21859
+162.128.142.0/24	Vietnam	Ho Chi Minh City	AS21859
+162.128.143.0/24	Vietnam	Hanoi	AS21859
+162.128.144.0/24	Vietnam	Hanoi	AS21859
+162.128.145.0/24	Philippines	Manila	AS21859
+162.128.147.0/24	Japan	Tokyo	AS21859
+162.128.148.0/24	Thailand	Bangkok	AS21859
+162.128.149.0/24	Vietnam	Ho Chi Minh City	AS21859
+162.128.150.0/24	Taiwan	Taipei	AS21859
+162.128.151.0/24	Saudi Arabia	Jeddah	AS21859
+162.128.152.0/23	Thailand	Bangkok	AS21859
+162.128.154.0/23	Hong Kong	Hong Kong	AS21859
+162.128.156.0/24	Singapore	Singapore	AS21859
+162.128.157.0/24	Hong Kong	Hong Kong	AS21859
+162.128.158.0/23	Hong Kong	Hong Kong	AS21859
+162.128.160.0/22	Singapore	Singapore	AS21859
+162.128.164.0/23	Indonesia	Jakarta	AS21859
+162.128.166.0/23	Malaysia	Kuala Lumpur	AS21859
+162.128.168.0/22	South Korea	Seoul	AS21859
+162.128.172.0/23	South Korea	Seoul	AS21859
+162.128.174.0/23	Hong Kong	Hong Kong	AS21859
+162.128.176.0/23	Malaysia	Kuala Lumpur	AS21859
+162.128.178.0/23	Vietnam	Ho Chi Minh City	AS21859
+162.128.180.0/23	Japan	Tokyo	AS21859
+162.128.182.0/23	South Korea	Seoul	AS21859
+162.128.184.0/23	Thailand	Bangkok	AS21859
+162.128.186.0/23	Indonesia	Jakarta	AS21859
+162.128.188.0/23	Philippines	Manila	AS21859
+162.128.190.0/23	Vietnam	Hanoi	AS21859
+162.128.192.0/22	Hong Kong	Hong Kong	AS21859
+162.128.196.0/24	Taiwan	Taipei	AS21859
+162.128.197.0/24	Philippines	Manila	AS21859
+162.128.198.0/24	Vietnam	Ho Chi Minh City	AS21859
+162.128.199.0/24	Singapore	Singapore	AS21859
+162.128.200.0/24	Australia	Sydney	AS21859
+162.128.201.0/24	Singapore	Singapore	AS21859
+162.128.202.0/24	Saudi Arabia	Riyadh	AS21859
+162.128.203.0/24	Japan	Tokyo	AS21859
+162.128.204.0/23	Japan	Tokyo	AS21859
+162.128.206.0/23	Singapore	Singapore	AS21859
+162.128.208.0/22	Hong Kong	Hong Kong	AS21859
+162.128.212.0/24	United Arab Emirates	Dubai	AS21859
+162.128.213.0/24	Vietnam	Ho Chi Minh City	AS21859
+162.128.214.0/24	Vietnam	Ho Chi Minh City	AS21859
+162.128.215.0/24	Singapore	Singapore	AS21859
+162.128.216.0/24	Singapore	Singapore	AS21859
+162.128.217.0/24	Myanmar	Yangon	AS21859
+162.128.218.0/23	Hong Kong	Hong Kong	AS21859
+162.128.220.0/23	Hong Kong	Hong Kong	AS21859
+162.128.222.0/23	Malaysia	Kuala Lumpur	AS21859
+162.128.224.0/22	Hong Kong	Hong Kong	AS21859
+162.128.228.0/23	Singapore	Singapore	AS21859
+162.128.230.0/23	Japan	Tokyo	AS21859
+162.128.232.0/23	Malaysia	Kuala Lumpur	AS21859
+162.128.234.0/23	Singapore	Singapore	AS21859
+162.128.236.0/24	Uzbekistan	Tashkent	AS21859
+162.128.237.0/24	Taiwan	Taipei	AS21859
+162.128.240.0/24	Taiwan	Taipei	AS21859
+162.128.241.0/24	Pakistan	Karachi	AS21859
+162.128.242.0/24	Kazakhstan	Almaty	AS21859
+162.128.243.0/24	Singapore	Singapore	AS21859
+162.128.244.0/24	Japan	Tokyo	AS21859
+162.128.245.0/24	Thailand	Bangkok	AS21859
+162.128.246.0/24	Thailand	Bangkok	AS21859
+162.128.247.0/24	Kazakhstan	Almaty	AS21859
+162.128.249.0/24	United States	Los Angeles	AS21859
+162.128.250.0/24	Vietnam	Hanoi	AS21859
+162.128.251.0/24	Singapore	Singapore	AS21859
+162.128.252.0/24	Pakistan	Karachi	AS21859
+162.128.254.0/23	Russia	Moscow	AS21859
+170.106.0.0/19	United States	Ashburn	AS132203
+170.106.32.0/20	United States	Ashburn	AS132203
+170.106.48.0/21	United States	Ashburn	AS132203
+170.106.56.0/22	United States	Ashburn	AS132203
+170.106.60.0/24	United States	Ashburn	AS132203
+170.106.61.0/24	United States	Tucumcari	AS132203
+170.106.62.0/23	United States	Ashburn	AS132203
+170.106.64.0/18	United States	Santa Clara	AS132203
+170.106.128.0/18	United States	Santa Clara	AS132203
+170.106.192.0/20	United States	Santa Clara	AS132203
+170.106.208.0/21	United States	Santa Clara	AS132203
+193.118.32.0/23	United Kingdom	London	AS21859
+193.118.34.0/23	Russia	Moscow	AS21859
+193.118.36.0/22	Germany	Frankfurt am Main	AS21859
+193.118.40.0/21	Germany	Frankfurt am Main	AS21859
+193.118.48.0/21	Netherlands	Amsterdam	AS21859
+193.118.56.0/23	United Arab Emirates	Dubai	AS21859
+193.118.58.0/23	United Kingdom	London	AS21859
+193.118.60.0/24	United Kingdom	London	AS21859
+193.118.61.0/24	Russia	Moscow	AS21859
+193.118.62.0/23	France	Marseille	AS21859
+193.118.96.0/24	Netherlands	Amsterdam	AS29752
+193.118.97.0/24	Türkiye	Istanbul	AS21859
+193.118.98.0/24	Türkiye	Istanbul	AS21859
+193.118.99.0/24	United Kingdom	City of London	AS21859
+193.118.100.0/24	United Kingdom	City of London	AS21859
+193.118.101.0/24	Germany	Frankfurt am Main	AS21859
+193.118.102.0/23	Germany	Frankfurt am Main	AS21859
+193.118.104.0/21	Germany	Frankfurt am Main	AS21859
+193.118.112.0/20	Germany	Frankfurt am Main	AS21859

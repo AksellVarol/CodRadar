@@ -29,6 +29,7 @@ cr_flow_t *cr_flow_new(cr_flows_t *t, uint8_t proto, uint32_t src_ip, uint16_t s
   memset(f, 0, sizeof(*f));
   f->id = t->next_id++;
   f->proto = proto;
+  f->ipver = 4;
   f->src_ip = src_ip; f->dst_ip = dst_ip;
   f->sport = sport; f->dport = dport;
   f->first_ms = f->last_ms = now_ms;
@@ -37,6 +38,26 @@ cr_flow_t *cr_flow_new(cr_flows_t *t, uint8_t proto, uint32_t src_ip, uint16_t s
   const char *h = cr_dns_cache_get(&t->dns, dst_ip);
   if(h) cr_sanitize(f->host, h, sizeof(f->host));
   return f;
+}
+
+cr_flow_t *cr_flow_new6(cr_flows_t *t, uint8_t proto, const uint8_t *src6, uint16_t sport,
+                        const uint8_t *dst6, uint16_t dport, int64_t now_ms) {
+  cr_flow_t *f = cr_flow_new(t, proto, 0, sport, 0, dport, now_ms);
+  if(!f) return NULL;
+  f->ipver = 6;
+  memcpy(f->src6, src6, 16);
+  memcpy(f->dst6, dst6, 16);
+  f->host[0] = '\0'; /* the DNS cache is IPv4 only */
+  return f;
+}
+
+void cr_flow_payload(cr_flows_t *t, cr_flow_t *f, const uint8_t *data, int len, int64_t now_ms) {
+  if(!f || f->probe_seen || f->proto != 17 || f->dport != CR_PROBE_PORT || !data || len <= 0) return;
+  f->probe_seen = 1;
+  if(len > CR_PROBE_MAX_PAYLOAD || t->num_probes >= CR_MAX_PROBES) return;
+  cr_probe_t *p = &t->probes[t->num_probes++];
+  p->ipver = f->ipver; p->dst_ip = f->dst_ip; memcpy(p->dst6, f->dst6, 16);
+  p->dport = f->dport; p->len = (uint8_t) len; memcpy(p->data, data, len); p->ts_ms = now_ms;
 }
 
 void cr_flow_account(cr_flows_t *t, cr_flow_t *f, int outbound, uint32_t len, int64_t now_ms) {
@@ -102,9 +123,17 @@ static void ip2str(uint32_t ip_be, char *out) {
   sprintf(out, "%u.%u.%u.%u", b[0], b[1], b[2], b[3]);
 }
 
+/* IPv4 or IPv6 text form (out must hold INET6_ADDRSTRLEN = 46). */
+static void addr2str(uint8_t ipver, uint32_t ip4, const uint8_t *ip6, char *out) {
+  if(ipver == 6) {
+    if(!inet_ntop(AF_INET6, ip6, out, 46)) strcpy(out, "::");
+  } else
+    ip2str(ip4, out);
+}
+
 int cr_flows_dump(cr_flows_t *t, char *buf, int buflen, int64_t now_ms) {
   int o = 0, open = 0;
-  char s[16], d[16];
+  char s[46], d[46];
   (void) now_ms;
 
   if(buflen < 2) return 0;
@@ -119,7 +148,7 @@ int cr_flows_dump(cr_flows_t *t, char *buf, int buflen, int64_t now_ms) {
     if(!f->closed_ms) open++;
     if(!f->dirty) continue;
 
-    ip2str(f->src_ip, s); ip2str(f->dst_ip, d);
+    addr2str(f->ipver, f->src_ip, f->src6, s); addr2str(f->ipver, f->dst_ip, f->dst6, d);
     ADD("F\t%llu\t%u\t%s\t%u\t%s\t%u\t%llu\t%llu\t%u\t%u\t%lld\t%lld\t%lld\t%lld\t%lld\t%lld\t%lld\t%s\n",
         (unsigned long long) f->id, f->proto, s, f->sport, d, f->dport,
         (unsigned long long) f->bytes_out, (unsigned long long) f->bytes_in,
@@ -142,6 +171,16 @@ int cr_flows_dump(cr_flows_t *t, char *buf, int buflen, int64_t now_ms) {
     ADD("D\t%s\t%s\n", d, t->newdns[i].name);
   }
   t->num_newdns = 0;
+
+  for(int i = 0; i < t->num_probes; i++) {
+    cr_probe_t *p = &t->probes[i];
+    char hex[CR_PROBE_MAX_PAYLOAD * 2 + 1];
+    for(int k = 0; k < p->len; k++) sprintf(hex + 2 * k, "%02x", p->data[k]);
+    hex[p->len * 2] = '\0';
+    addr2str(p->ipver, p->dst_ip, p->dst6, d);
+    ADD("P\t%s\t%u\t%s\t%lld\n", d, p->dport, hex, (long long) p->ts_ms);
+  }
+  t->num_probes = 0;
 
   ADD("S\t%llu\t%d\t%llu\t%u\n", (unsigned long long) t->total_pkts, open,
       (unsigned long long) t->dropped_flows, t->gaps_dropped);

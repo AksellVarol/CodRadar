@@ -66,22 +66,22 @@ class UiLogicTest {
             srv("3.3.3.3", "Dubai", "known", 0, null, now),
             srv("3.3.3.4", "Dubai", "probe", 0, null, now),
             srv("4.4.4.4", "Tokyo", "known", 0, null, now))
-        val (played, others) = ScreenLogic.cityGroups(servers, mapOf("1.1.1.1" to 70.0, "1.1.1.2" to 66.0), now)
+        val (played, others) = ScreenLogic.cityGroups(servers, mapOf("1.1.1.1" to listOf(70.0, 71.0, 69.0), "1.1.1.2" to listOf(66.0, 100.0), "1.1.1.3" to listOf(5.0)), now)
         assertEquals(listOf("فرانکفورت", "لندن"), played.map { it.name })
-        assertEquals(listOf("دبی", "توکیو"), others.map { it.name })
+        assertEquals(listOf("توکیو", "دبی"), others.map { it.name })
         val fra = played[0]
-        assertEquals(6, fra.matchCount); assertEquals(3, fra.servers.size)
-        assertEquals(58.0, fra.bestPing!!, 0.001); assertEquals(68.0, fra.avgPing!!, 0.001)
+        assertEquals("probe-only server hidden", 6, fra.matchCount); assertEquals(2, fra.servers.size)
+        assertEquals(58.0, fra.bestPing!!, 0.001); assertEquals("median of all samples", 70.0, fra.avgPing!!, 0.001)
         assertTrue(fra.isNew)
-        assertEquals("۳ سرور · ۶ بازی", ScreenLogic.citySubtitle(fra))
-        assertEquals("۲ سرور", ScreenLogic.citySubtitle(others[0]))
+        assertEquals("۲ سرور · ۶ بازی", ScreenLogic.citySubtitle(fra))
+        assertEquals("۱ سرور", ScreenLogic.citySubtitle(others[0]))
         assertNull(others[0].bestPing)
         val sum = ScreenLogic.summary(servers, 10)
-        assertEquals(7, sum.servers); assertEquals(4, sum.cities); assertEquals(10, sum.matches)
+        assertEquals("probe-only servers not counted", 5, sum.servers); assertEquals(4, sum.cities); assertEquals(10, sum.matches)
     }
 
     private fun match(status: String = "ended", end: Long? = t0 + 600_000) = MatchRow(1, "1.1.1.1", 7900, t0, end, t0 + 30_000,
-        0, 0, 0, 0, 1, 0, 0, 0, "HIGH", status, null, "k")
+        1_200_000, 3_700_000, 0, 0, 1, 0, 0, 0, "HIGH", status, null, "k")
     private fun disc(kind: String, ts: Long, gap: Long? = 5000) = DisconnectRow(0, 1, "1.1.1.1", ts, kind, gap, null, null)
 
     @Test fun historyTags() {

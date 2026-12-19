@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
@@ -75,12 +74,13 @@ object Widgets {
 
         val on = CaptureService.running
         rv.setImageViewResource(R.id.widget_toggle, if (on) R.drawable.toggle_on else R.drawable.toggle_off)
-        val toggle = when {
-            on -> PendingIntent.getService(ctx, 3, Intent(ctx, CaptureService::class.java).setAction(CaptureService.ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
-            VpnService.prepare(ctx) == null -> PendingIntent.getForegroundService(ctx, 4,
-                Intent(ctx, CaptureService::class.java).setAction(CaptureService.ACTION_START), PendingIntent.FLAG_IMMUTABLE)
-            else -> open  // VPN permission not granted yet: the app asks for it
-        }
+        // v0.1.2 (#6): never call VpnService.prepare() here. prepare() on an app that already has VPN
+        // consent makes it the active VPN and tears down any other VPN; widget redraws (and the app
+        // start, which redraws widgets) were disconnecting Ali's other VPN. Start goes through the app.
+        val toggle = if (on)
+            PendingIntent.getService(ctx, 3, Intent(ctx, CaptureService::class.java).setAction(CaptureService.ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        else PendingIntent.getActivity(ctx, 4, Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_START_CAPTURE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
         rv.setOnClickPendingIntent(R.id.widget_toggle, toggle)
     }
 
@@ -154,7 +154,8 @@ object Widgets {
     fun pingAndRefresh(ctx: Context, provider: AppWidgetProvider) {
         val pending = provider.goAsync()
         Thread {
-            try { PingScheduler.pingAllOnce(ctx) } catch (e: Throwable) { }
+            // no ping while a match session is open (the capture service's engine knows)
+            try { PingScheduler.pingAllOnce(ctx, matchActive = { CaptureService.engine?.matchSessionOpen == true }) } catch (e: Throwable) { }
             finally { try { refresh(ctx) } finally { pending.finish() } }
         }.start()
     }

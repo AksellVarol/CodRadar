@@ -54,7 +54,7 @@ class LocationLookupTest {
         assertEquals(Location.Source.ONLINE, ok.source)
         assertNull(OnlineGeo.parse("""{"status":"fail","message":"private range","query":"10.0.0.1"}"""))
         assertNull(OnlineGeo.parse("garbage"))
-        assertTrue(OnlineGeo.url("1.2.3.4").startsWith("http://ip-api.com/json/1.2.3.4?fields="))
+        assertTrue(OnlineGeo.url(OnlineGeo.Provider.IPWHOIS, "1.2.3.4").startsWith("https://"))
     }
 
     @Test fun bundledAssetParsesAndCoversKnownMatchServers() {

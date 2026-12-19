@@ -67,8 +67,8 @@ class CsvTest {
         val csv = CsvExport(zone).singleMatch(match, server, pings, disc).removePrefix(CsvWriter.BOM)
         val lines = csv.split("\r\n")
         val i = lines.indexOf("# ping summary")
-        assertEquals("samples,lost,min_ms,avg_ms,max_ms", lines[i + 1])
-        assertEquals("3,1,70,75,80", lines[i + 2])
+        assertEquals("samples,lost,min_ms,avg_ms,max_ms,median_ms", lines[i + 1])
+        assertEquals("3,1,70,75,80,75", lines[i + 2])
         assertTrue(lines.contains("# disconnects"))
     }
 

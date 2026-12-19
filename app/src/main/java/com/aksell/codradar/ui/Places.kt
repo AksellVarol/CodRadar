@@ -15,7 +15,7 @@ object Places {
         "Israel" to "IL", "Ireland" to "IE", "Switzerland" to "CH", "Austria" to "AT", "Finland" to "FI",
         "Norway" to "NO", "Denmark" to "DK", "Belgium" to "BE", "Portugal" to "PT", "Romania" to "RO",
         "Ukraine" to "UA", "Kazakhstan" to "KZ", "Pakistan" to "PK", "Oman" to "OM", "Kuwait" to "KW",
-        "China" to "CN", "New Zealand" to "NZ"
+        "China" to "CN", "New Zealand" to "NZ", "Bangladesh" to "BD", "Myanmar" to "MM", "Uzbekistan" to "UZ"
     )
 
     private val CITY_FA = mapOf(
@@ -32,7 +32,20 @@ object Places {
         "Tehran" to "تهران", "Jakarta" to "جاکارتا", "Bangkok" to "بانکوک", "Warsaw" to "ورشو",
         "Stockholm" to "استکهلم", "Madrid" to "مادرید", "Milan" to "میلان", "Vienna" to "وین",
         "Zurich" to "زوریخ", "Silicon Valley" to "سیلیکون‌ولی", "San Jose" to "سن‌خوزه",
-        "Washington" to "واشنگتن", "Sterling" to "استرلینگ", "Frankfurt am Main (Ostend)" to "فرانکفورت"
+        "Washington" to "واشنگتن", "Sterling" to "استرلینگ", "Frankfurt am Main (Ostend)" to "فرانکفورت",
+        // v0.1.2: cities of the bundled range table
+        "Almaty" to "آلماتی", "Atlanta" to "آتلانتا", "Batam" to "باتام", "Bengaluru" to "بنگلور", "Bogotá" to "بوگوتا",
+        "Buenos Aires" to "بوئنوس‌آیرس", "Cairo" to "قاهره", "Cebu City" to "سبو", "Chennai" to "چنای",
+        "Chiyoda City" to "توکیو", "Shibuya City" to "توکیو", "City of London" to "لندن", "Davao City" to "داوائو",
+        "Delhi" to "دهلی", "Denver" to "دنور", "Dhaka" to "داکا", "Fortaleza" to "فورتالزا", "Fujairah" to "فجیره",
+        "Hanoi" to "هانوی", "Helsinki" to "هلسینکی", "Ho Chi Minh City" to "هوشی‌مین", "Hyderabad" to "حیدرآباد",
+        "Islamabad" to "اسلام‌آباد", "Kaohsiung" to "کائوسیونگ", "Karachi" to "کراچی", "Kolkata" to "کلکته",
+        "Kuala Lumpur" to "کوالالامپور", "Kuwait City" to "کویت", "Lima" to "لیما", "Manila" to "مانیل",
+        "Marseille" to "مارسی", "Medan" to "مدان", "Melbourne" to "ملبورن", "México" to "مکزیکوسیتی",
+        "New York City" to "نیویورک", "Osaka" to "اوساکا", "Querétaro City" to "کرتارو", "Rio de Janeiro" to "ریو",
+        "Surabaya" to "سورابایا", "Taipei" to "تایپه", "Taoyuan" to "تائویوان", "Tashkent" to "تاشکند",
+        "Tel Aviv" to "تل‌آویو", "Vancouver" to "ونکوور", "Yangon" to "یانگون", "Makassar" to "ماکاسار",
+        "Pekanbaru" to "پکان‌بارو", "Shah Alam" to "شاه‌عالم", "Haidian" to "پکن"
     )
 
     private val COUNTRY_FA = mapOf(

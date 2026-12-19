@@ -26,12 +26,15 @@ class IcmpPinger(private val context: Context) {
     fun ping(ip: String, timeoutMs: Int = 1500): Double? {
         var fd: FileDescriptor? = null
         try {
+            if (!com.aksell.codradar.engine.IpAddr.isValid(ip)) return null   // literals only, never DNS
+            val v6 = com.aksell.codradar.engine.IpAddr.isV6(ip)
             val addr = InetAddress.getByName(ip)
-            fd = Os.socket(OsConstants.AF_INET, OsConstants.SOCK_DGRAM, OsConstants.IPPROTO_ICMP)
+            fd = if (v6) Os.socket(OsConstants.AF_INET6, OsConstants.SOCK_DGRAM, OsConstants.IPPROTO_ICMPV6)
+            else Os.socket(OsConstants.AF_INET, OsConstants.SOCK_DGRAM, OsConstants.IPPROTO_ICMP)
             underlyingNetwork()?.let { net -> try { net.bindSocket(fd) } catch (e: Exception) { /* fall back to default route */ } }
 
             val s = seq.incrementAndGet() and 0xFFFF
-            val req = IcmpPacket.echoRequest(s)
+            val req = IcmpPacket.echoRequest(s, v6 = v6)
             val t0 = SystemClock.elapsedRealtimeNanos()
             Os.sendto(fd, req, 0, req.size, 0, addr, 0)
 
@@ -43,7 +46,7 @@ class IcmpPinger(private val context: Context) {
                 val pfd = StructPollfd().apply { this.fd = fd; events = OsConstants.POLLIN.toShort() }
                 if (Os.poll(arrayOf(pfd), left) <= 0) return null
                 val n = Os.recvfrom(fd, buf, 0, buf.size, 0, null)
-                if (IcmpPacket.isReplyTo(buf, n, s)) {
+                if (IcmpPacket.isReplyTo(buf, n, s, v6)) {
                     return (SystemClock.elapsedRealtimeNanos() - t0) / 1_000_000.0
                 }
             }
