@@ -9,7 +9,8 @@
  *   Copyright 2020-26 - Emanuele Faranda (PCAPdroid)
  *   https://github.com/emanuele-f/PCAPdroid
  *
- * Changes for CodRadar (2026, Ali Feyzi): no nDPI/PCAP/blocking/proxy; own
+ * Changes for CodRadar (2026, Ali Feyzi): no nDPI library/PCAP/blocking/proxy (v0.1.3 re-implements
+ * nDPI's two CoD Mobile payload signatures in cr_sig.c); own
  * flow-statistics table (cr_flows.c) and DNS reply parser (cr_dns.c); a text
  * dump polled by Kotlin once per second instead of Java object batches.
  *
@@ -124,8 +125,8 @@ static void account_cb(zdtun_t *zdt, const zdtun_pkt_t *pkt, uint8_t to_zdtun, c
   int64_t now = now_ms();
   pthread_mutex_lock(&g_lock);
   cr_flow_account(g_flows, f, to_zdtun ? 1 : 0, pkt->len, now);
-  if(to_zdtun && pkt->tuple.ipproto == IPPROTO_UDP && pkt->l7_len > 0)
-    cr_flow_payload(g_flows, f, (const uint8_t *) pkt->l7, pkt->l7_len, now);
+  if(pkt->tuple.ipproto == IPPROTO_UDP && pkt->l7_len > 0)
+    cr_flow_payload(g_flows, f, to_zdtun ? 1 : 0, (const uint8_t *) pkt->l7, pkt->l7_len, now);
   pthread_mutex_unlock(&g_lock);
 }
 

@@ -51,10 +51,22 @@ cr_flow_t *cr_flow_new6(cr_flows_t *t, uint8_t proto, const uint8_t *src6, uint1
   return f;
 }
 
-void cr_flow_payload(cr_flows_t *t, cr_flow_t *f, const uint8_t *data, int len, int64_t now_ms) {
-  if(!f || f->probe_seen || f->proto != 17 || f->dport != CR_PROBE_PORT || !data || len <= 0) return;
+void cr_flow_payload(cr_flows_t *t, cr_flow_t *f, int outbound, const uint8_t *data, int len, int64_t now_ms) {
+  if(!f || f->proto != 17 || !data || len <= 0) return;
+
+  /* nDPI cod_mobile.c inspects only the first packets of a flow */
+  int is_probe = 0;
+  if(f->sig_pkts < CR_SIG_MAX_PKTS) {
+    f->sig_pkts++;
+    uint8_t b = cr_sig_packet(data, len, f->sport, f->dport, outbound);
+    is_probe = (b & CR_SIG_PROBE_OUT) != 0;
+    if(b & ~f->sig) { f->sig |= b; f->dirty = 1; }
+  }
+
+  if(!outbound || f->probe_seen || f->dport != CR_PROBE_PORT) return;
   f->probe_seen = 1;
-  if(len > CR_PROBE_MAX_PAYLOAD || t->num_probes >= CR_MAX_PROBES) return;
+  /* only a packet that is a real CoD QoS probe may become the replay template */
+  if(!is_probe || len > CR_PROBE_MAX_PAYLOAD || t->num_probes >= CR_MAX_PROBES) return;
   cr_probe_t *p = &t->probes[t->num_probes++];
   p->ipver = f->ipver; p->dst_ip = f->dst_ip; memcpy(p->dst6, f->dst6, 16);
   p->dport = f->dport; p->len = (uint8_t) len; memcpy(p->data, data, len); p->ts_ms = now_ms;
@@ -149,13 +161,13 @@ int cr_flows_dump(cr_flows_t *t, char *buf, int buflen, int64_t now_ms) {
     if(!f->dirty) continue;
 
     addr2str(f->ipver, f->src_ip, f->src6, s); addr2str(f->ipver, f->dst_ip, f->dst6, d);
-    ADD("F\t%llu\t%u\t%s\t%u\t%s\t%u\t%llu\t%llu\t%u\t%u\t%lld\t%lld\t%lld\t%lld\t%lld\t%lld\t%lld\t%s\n",
+    ADD("F\t%llu\t%u\t%s\t%u\t%s\t%u\t%llu\t%llu\t%u\t%u\t%lld\t%lld\t%lld\t%lld\t%lld\t%lld\t%lld\t%s\t%u\n",
         (unsigned long long) f->id, f->proto, s, f->sport, d, f->dport,
         (unsigned long long) f->bytes_out, (unsigned long long) f->bytes_in,
         f->pkts_out, f->pkts_in,
         (long long) f->first_ms, (long long) f->last_ms,
         (long long) f->first_out_ms, (long long) f->first_in_ms, (long long) f->last_in_ms,
-        (long long) f->max_gap_ms, (long long) f->closed_ms, f->host[0] ? f->host : "-");
+        (long long) f->max_gap_ms, (long long) f->closed_ms, f->host[0] ? f->host : "-", f->sig);
     f->dirty = 0;
     if(f->closed_ms) f->id = 0; /* reported once after close: release */
   }

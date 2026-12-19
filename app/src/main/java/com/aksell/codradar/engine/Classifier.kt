@@ -20,6 +20,14 @@ package com.aksell.codradar.engine
  *  - v0.1.2: a session starts at the first two-way flow to that server IP seen shortly before
  *    the flow that crossed the candidate threshold (the loading phase is often a separate socket).
  *  - The session stays open until no packets for 2 minutes.
+ *  - v0.1.3, nDPI CoD Mobile signatures (src/lib/protocols/cod_mobile.c, LGPL-3.0, ntop.org; see
+ *    [CodSig]), read from the native flow table:
+ *    - UDP 7500 flows still are region probes by port; the "ping" signature marks them verified.
+ *    - The match signature (0xCE + "LOC_PREFAB_LOADOUTNAME_1" in a flow's first 4 packets) is a
+ *      strong match signal: it makes the server's confidence HIGH, reports the server once
+ *      ([ClassifierEvent.MatchSignature]), holds pings like live match traffic, and lets a candidate
+ *      that carries it be confirmed after [Config.sigConfirmSustainMs] / [Config.sigConfirmBytes].
+ *      It never creates a candidate by itself: the rate rules above still have to be met.
  */
 class Classifier(
     private val cfg: Config = Config(),
@@ -43,6 +51,11 @@ class Classifier(
         val probeTimeoutMs: Long = 5_000,
         val reconnectWindowMs: Long = 120_000,
         val reconnectMinGapMs: Long = 1_000,
+        /** v0.1.3: confirmation of a candidate that carries the nDPI CoD match signature. */
+        val sigConfirmSustainMs: Long = 20_000,
+        val sigConfirmBytes: Long = 200_000,
+        /** v0.1.3: a flow with the match signature counts as live game traffic this long after its last packet. */
+        val sigLiveMs: Long = 5_000,
         val adoptWindowMs: Long = 90_000,
         val bigGapMs: Long = 3_000,
         val flowForgetMs: Long = 180_000
@@ -60,10 +73,13 @@ class Classifier(
         var failedEmitted = false
         var probeEmitted = false
         var lobbyEmitted = false
+        var sigEmitted = false
         var sessionKey: String? = null
     }
 
-    class Session(val key: String, val serverIp: String, var port: Int, val startMs: Long, val confidence: Confidence) {
+    class Session(val key: String, val serverIp: String, var port: Int, val startMs: Long, var confidence: Confidence) {
+        /** Some flow of the session (or to its server) carried the nDPI CoD match signature (v0.1.3). */
+        var codSig = false
         /** Flows that joined without a real gap (socket swaps): counted as flows, not reconnects. */
         var flowSwitches = 0
         var activeFlowId = 0L
@@ -92,7 +108,8 @@ class Classifier(
     fun classOf(flowId: Long): FlowClass = flows[flowId]?.cls ?: FlowClass.UNKNOWN
     fun trackedFlows(): List<Pair<FlowSnapshot, FlowClass>> = flows.values.map { it.snap to it.cls }
 
-    fun confidenceOf(ip: String, port: Int): Confidence {
+    fun confidenceOf(ip: String, port: Int, codSig: Boolean = false): Confidence {
+        if (codSig) return Confidence.HIGH   // v0.1.3: the payload itself says CoD Mobile match
         var score = 0
         if (port in cfg.gamePorts) score++
         if (asnOf(ip) in AsnTable.GAME_ASNS) score++
@@ -114,7 +131,10 @@ class Classifier(
             st.samples.addLast(Sample(nowMs, s.pktsOut, s.pktsIn))
             while (st.samples.size > 2 && st.samples.first().ts < nowMs - 15_000) st.samples.removeFirst()
             classify(nowMs, st, out)
-            st.sessionKey?.let { k -> sessions[k]?.let { sess -> sess.flows[s.id] = s } }
+            st.sessionKey?.let { k -> sessions[k]?.let { sess ->
+                sess.flows[s.id] = s
+                if (s.hasMatchSig && !sess.codSig) { sess.codSig = true; sess.confidence = Confidence.HIGH }
+            } }
         }
 
         // gap events on match flows
@@ -141,7 +161,10 @@ class Classifier(
             }
         }
 
-        gameTrafficLive = flows.values.any { it.sustainStart != null && nowMs - it.lastOkMs <= cfg.sustainGraceMs + 2_000 }
+        gameTrafficLive = flows.values.any {
+            (it.sustainStart != null && nowMs - it.lastOkMs <= cfg.sustainGraceMs + 2_000) ||
+                (it.snap.hasMatchSig && !it.snap.isClosed && nowMs - it.snap.lastMs <= cfg.sigLiveMs)
+        }
 
         // forget old flows that are not part of an open session
         flows.entries.removeAll { (_, st) ->
@@ -168,10 +191,11 @@ class Classifier(
                 if (!st.probeEmitted) {
                     if (s.firstInMs > 0 && s.firstOutMs > 0) {
                         st.probeEmitted = true
-                        out += ClassifierEvent.ProbeSeen(nowMs, s.dstIp, s.dstPort, (s.firstInMs - s.firstOutMs).coerceAtLeast(0))
+                        out += ClassifierEvent.ProbeSeen(nowMs, s.dstIp, s.dstPort, (s.firstInMs - s.firstOutMs).coerceAtLeast(0),
+                            (s.sig and CodSig.PROBE_OUT) != 0, (s.sig and CodSig.PROBE_IN) != 0)
                     } else if (nowMs - s.firstMs >= cfg.probeTimeoutMs) {
                         st.probeEmitted = true
-                        out += ClassifierEvent.ProbeSeen(nowMs, s.dstIp, s.dstPort, null)
+                        out += ClassifierEvent.ProbeSeen(nowMs, s.dstIp, s.dstPort, null, (s.sig and CodSig.PROBE_OUT) != 0, false)
                     }
                 }
             }
@@ -182,6 +206,11 @@ class Classifier(
 
     private fun classifyGameUdp(nowMs: Long, st: FlowState, out: MutableList<ClassifierEvent>) {
         val s = st.snap
+
+        if (s.hasMatchSig && !st.sigEmitted) {
+            st.sigEmitted = true
+            out += ClassifierEvent.MatchSignature(nowMs, s.dstIp, s.dstPort, s.id)
+        }
 
         // a new flow to the server of an open session: a socket swap, or a reconnect after a real gap
         if (st.sessionKey == null && s.pktsOut > 0) {
@@ -222,7 +251,6 @@ class Classifier(
             st.candidate = true
             st.cls = FlowClass.MATCH_CANDIDATE
             if (st.sessionKey == null) {
-                val conf = confidenceOf(s.dstIp, s.dstPort)
                 // earlier two-way flows to the same server (loading phase on another socket) start the match
                 val earlier = flows.values.filter { o ->
                     o !== st && o.sessionKey == null && o.snap.isUdp && o.snap.dstIp == s.dstIp &&
@@ -230,7 +258,10 @@ class Classifier(
                         o.snap.firstMs <= s.firstMs && s.firstMs - o.snap.lastMs <= cfg.adoptWindowMs
                 }
                 val start = minOf(s.firstMs, earlier.minOfOrNull { it.snap.firstMs } ?: s.firstMs)
+                val sig = s.hasMatchSig || earlier.any { it.snap.hasMatchSig }
+                val conf = confidenceOf(s.dstIp, s.dstPort, sig)
                 val sess = Session("${s.dstIp}@$start", s.dstIp, s.dstPort, start, conf)
+                sess.codSig = sig
                 for (o in earlier.sortedBy { it.snap.firstMs }) {
                     sess.flows[o.snap.id] = o.snap
                     o.sessionKey = sess.key
@@ -243,13 +274,16 @@ class Classifier(
                 out += ClassifierEvent.MatchCandidate(nowMs, sess.key, s.dstIp, s.dstPort, s.id, conf)
             }
         }
-        if (st.candidate && !st.confirmed && sustained >= cfg.confirmSustainMs && s.totalBytes >= cfg.confirmBytes) {
+        val sessSig = s.hasMatchSig || (st.sessionKey?.let { sessions[it]?.codSig } == true)
+        val confirmByRate = sustained >= cfg.confirmSustainMs && s.totalBytes >= cfg.confirmBytes
+        val confirmBySig = sessSig && sustained >= cfg.sigConfirmSustainMs && s.totalBytes >= cfg.sigConfirmBytes
+        if (st.candidate && !st.confirmed && (confirmByRate || confirmBySig)) {
             st.confirmed = true
             st.cls = FlowClass.MATCH_CONFIRMED
             val sess = st.sessionKey?.let { sessions[it] }
             if (sess != null && !sess.confirmed) {
                 sess.confirmed = true
-                out += ClassifierEvent.MatchConfirmed(nowMs, sess.key, sess.serverIp, sess.port, sess.startMs, sess.confidence, s.host)
+                out += ClassifierEvent.MatchConfirmed(nowMs, sess.key, sess.serverIp, sess.port, sess.startMs, sess.confidence, s.host, sess.codSig)
             }
         }
         if (st.cls == FlowClass.UNKNOWN && st.sessionKey != null) st.cls = FlowClass.MATCH_CANDIDATE

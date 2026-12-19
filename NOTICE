@@ -21,6 +21,16 @@ Third-party code included in this repository
    The VpnService configuration (virtual addresses 10.215.173.1 / DNS 10.215.173.2,
    0.0.0.0/1 + 128.0.0.0/1 routes, per-app allowed list) follows PCAPdroid's CaptureService.
 
+3. nDPI (https://github.com/ntop/nDPI, src/lib/protocols/cod_mobile.c as of commit
+   61337dad12ed88dcbcf4129bdd344cf6aea93917)
+   Copyright (C) 2024 ntop.org, Copyright (C) 2024 V.G <v.gavrilov@securitycode.ru>.
+   License: GNU Lesser General Public License v3 or later.
+   Since 0.1.3, app/src/main/cpp/cr_sig.c and engine/CodSig.kt re-implement the two Call of
+   Duty: Mobile payload checks of that dissector (12-byte UDP 7500 "ping" probe; >350-byte
+   UDP payload starting 0xCE that contains "LOC_PREFAB_LOADOUTNAME_1"; first 4 packets of a
+   flow only). No nDPI code or library is copied or linked; the conditions are credited here
+   and in those files.
+
 Because capture.c is derived from GPL-3 code, the native library (and the app as a whole,
 if ever distributed) is covered by the GNU GPL v3 or later. All other CodRadar files are
 original and are offered under GPL-3.0-or-later for consistency.

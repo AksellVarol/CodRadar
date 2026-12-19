@@ -16,9 +16,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Native host tests (DNS parser, flow table)
+      - name: Native host tests (DNS parser, flow table, CoD signatures)
         run: |
-          cc -Wall -I app/src/main/cpp app/src/test/native/native_test.c app/src/main/cpp/cr_dns.c app/src/main/cpp/cr_flows.c -o native_test
+          cc -Wall -I app/src/main/cpp app/src/test/native/native_test.c app/src/main/cpp/cr_dns.c app/src/main/cpp/cr_flows.c app/src/main/cpp/cr_sig.c -o native_test
           ./native_test
       - name: NDK and CMake
         run: |

@@ -41,6 +41,8 @@ class Engine(private val ctx: Context) {
         dump.stats?.let { lastStats = it }
         dump.dns.forEach { dnsNames[it.ip] = it.name }
         for (p in dump.probes) {
+            // v0.1.3: only a real CoD QoS probe (nDPI signature) may be stored for replay
+            if (!CodSig.isReplayableProbe(p.payload)) continue
             if (db.putProbeTemplate(p.dstIp, p.payload, p.tsMs)) PingScheduler.limiter.reset(p.dstIp)
         }
         var widgetsDirty = false
@@ -63,7 +65,7 @@ class Engine(private val ctx: Context) {
                     matchIds[ev.key] = id
                     pending.remove(ev.key)?.forEach { record(it, id) }
                     widgetsDirty = true
-                    note("MATCH ${ev.serverIp}:${ev.port} id=$id${if (isNew) " NEW SERVER" else ""}")
+                    note("MATCH ${ev.serverIp}:${ev.port} id=$id${if (isNew) " NEW SERVER" else ""}${if (ev.codSig) " (CoD sig)" else ""}")
                 }
                 is ClassifierEvent.MatchProgress -> {
                     val id = matchIds[ev.key] ?: continue
@@ -101,12 +103,18 @@ class Engine(private val ctx: Context) {
                     if (ev.rttMs != null) db.insertPing(ev.serverIp, nowMs, ev.rttMs.toDouble(), PingRound.KIND_PROBE,
                         if (open) activeMatchIdLocked(ev.serverIp) else null, Policy.probeContext(open))
                     ensureLocation(ev.serverIp)
-                    note("probe ${ev.serverIp} rtt=${ev.rttMs ?: "none"}")
+                    note("probe ${ev.serverIp} rtt=${ev.rttMs ?: "none"}${if (ev.verified) " sig" else ""}${if (ev.replyVerified) "+reply" else ""}")
                 }
                 is ClassifierEvent.FailedAttempt -> {
                     db.touchServer(ev.serverIp, ServerRow.ROLE_KNOWN, nowMs, ev.port)
                     db.insertDisconnect(null, ev.serverIp, ev.tsMs, "failed_attempt", null, null, ev.port)
                     note("failed attempt ${ev.serverIp}:${ev.port} (${ev.pktsOut} sent, 0 back)")
+                }
+                is ClassifierEvent.MatchSignature -> {
+                    // nDPI CoD Mobile match signature: this IP is a CoD match server (shown, pinged out of match)
+                    db.touchServer(ev.serverIp, ServerRow.ROLE_KNOWN, nowMs, ev.port, dnsNames[ev.serverIp])
+                    ensureLocation(ev.serverIp)
+                    note("CoD match signature ${ev.serverIp}:${ev.port}")
                 }
                 is ClassifierEvent.LobbySeen -> note("lobby ${ev.host ?: ev.serverIp}:${ev.port}")
             }

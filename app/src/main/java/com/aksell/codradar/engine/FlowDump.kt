@@ -22,7 +22,8 @@ object FlowDump {
                         firstMs = p[11].toLong(), lastMs = p[12].toLong(),
                         firstOutMs = p[13].toLong(), firstInMs = p[14].toLong(), lastInMs = p[15].toLong(),
                         maxGapMs = p[16].toLong(), closedMs = p[17].toLong(),
-                        host = p[18].takeIf { it != "-" && it.isNotEmpty() }
+                        host = p[18].takeIf { it != "-" && it.isNotEmpty() },
+                        sig = if (p.size >= 20) p[19].toIntOrNull() ?: 0 else 0   // v0.1.3 column
                     )
                     "G" -> if (p.size >= 4) gaps += GapEvent(p[1].toLong(), p[2].toLong(), p[3].toLong())
                     "D" -> if (p.size >= 3) dns += DnsName(p[1], p[2])

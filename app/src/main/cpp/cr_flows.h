@@ -12,6 +12,7 @@
 
 #include <stdint.h>
 #include "cr_dns.h"
+#include "cr_sig.h"
 
 #define CR_MAX_FLOWS 2048
 #define CR_MAX_GAPS 512
@@ -28,6 +29,8 @@ typedef struct {
   uint8_t proto;          /* 6 TCP, 17 UDP, 1 ICMP */
   uint8_t ipver;          /* 4 or 6 (v0.1.2) */
   uint8_t probe_seen;     /* first probe payload already reported */
+  uint8_t sig;            /* CR_SIG_* bits seen (nDPI CoD Mobile signatures, v0.1.3) */
+  uint8_t sig_pkts;       /* UDP payload packets inspected so far (nDPI: first CR_SIG_MAX_PKTS) */
   uint32_t src_ip, dst_ip;/* IPv4, network byte order (0 for IPv6 flows) */
   uint8_t src6[16], dst6[16]; /* IPv6 addresses (ipver 6) */
   uint16_t sport, dport;  /* host byte order */
@@ -70,8 +73,10 @@ cr_flow_t *cr_flow_new(cr_flows_t *t, uint8_t proto, uint32_t src_ip, uint16_t s
 /* IPv6 flow (addresses are 16 bytes each). */
 cr_flow_t *cr_flow_new6(cr_flows_t *t, uint8_t proto, const uint8_t *src6, uint16_t sport,
                         const uint8_t *dst6, uint16_t dport, int64_t now_ms);
-/* Outbound UDP payload of a flow: the first one of a CR_PROBE_PORT flow is queued for the dump. */
-void cr_flow_payload(cr_flows_t *t, cr_flow_t *f, const uint8_t *data, int len, int64_t now_ms);
+/* UDP payload of a flow, either direction (v0.1.3). The first CR_SIG_MAX_PKTS payloads are checked
+ * against the CoD Mobile signatures (cr_sig.h). The first outbound payload of a CR_PROBE_PORT flow is
+ * queued for the dump only when it matches the nDPI probe signature (12 bytes, "ping" at 8). */
+void cr_flow_payload(cr_flows_t *t, cr_flow_t *f, int outbound, const uint8_t *data, int len, int64_t now_ms);
 void cr_flow_account(cr_flows_t *t, cr_flow_t *f, int outbound, uint32_t len, int64_t now_ms);
 void cr_flow_close(cr_flow_t *f, int64_t now_ms);
 void cr_flows_dns_answer(cr_flows_t *t, uint32_t ip_be, const char *name);
@@ -80,10 +85,10 @@ void cr_flows_dns_answer(cr_flows_t *t, uint32_t ip_be, const char *name);
  * stats line (S) into buf. Closed flows are released after being reported once.
  * Returns the number of bytes written (always NUL terminated). Format, tab separated:
  * F id proto src sport dst dport bytes_out bytes_in pkts_out pkts_in first last
- *   first_out first_in last_in max_gap closed_ms host
+ *   first_out first_in last_in max_gap closed_ms host sig      (sig = CR_SIG_* bits, v0.1.3)
  * G flow_id ts_ms gap_ms
  * D ip name
- * P dst_ip dport payload_hex ts_ms   (first payload of a UDP CR_PROBE_PORT flow)
+ * P dst_ip dport payload_hex ts_ms   (first payload of a UDP CR_PROBE_PORT flow, probe signature only)
  * S total_pkts open_flows dropped_flows gaps_dropped */
 int cr_flows_dump(cr_flows_t *t, char *buf, int buflen, int64_t now_ms);
 

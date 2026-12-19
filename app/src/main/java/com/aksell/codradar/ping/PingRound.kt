@@ -1,5 +1,6 @@
 package com.aksell.codradar.ping
 
+import com.aksell.codradar.engine.CodSig
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -13,6 +14,8 @@ import java.util.concurrent.TimeUnit
  *  - servers whose own game probe was answered, and that [limiter] allows right now, get one
  *    UDP 7500 packet (the game's captured probe payload, [templateFor]); all the others ICMP.
  *  - a UDP probe that is not answered falls back to ICMP for that server in this round.
+ *  - v0.1.3: a stored template that does not match the nDPI CoD probe signature is never sent
+ *    (that server gets ICMP).
  * Every result is passed to [record] with its method ("udp" | "icmp"); context is always
  * out-of-match because nothing is sent during a match.
  */
@@ -34,7 +37,8 @@ class PingRound(
         var sent = 0; var udpSent = 0; var answered = 0
         val icmpList = ArrayList<String>()
         for (ip in ips) {
-            val tpl = templateFor(ip)
+            // v0.1.3: only the game's real QoS probe (nDPI signature: 12 bytes, "ping" at 8) is replayed
+            val tpl = templateFor(ip)?.takeIf { CodSig.isReplayableProbe(it) }
             if (tpl != null && limiter.allow(ip, clock())) {
                 if (matchActive()) return Result(sent, udpSent, answered, true)
                 val rtt = udp(ip, tpl)

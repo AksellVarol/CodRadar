@@ -12,6 +12,7 @@ add_library(codradar SHARED
     capture.c
     cr_flows.c
     cr_dns.c
+    cr_sig.c
     zdtun/zdtun.c
     zdtun/utils.c)
 

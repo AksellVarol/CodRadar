@@ -19,12 +19,17 @@ data class FlowSnapshot(
     val lastInMs: Long,
     val maxGapMs: Long,
     val closedMs: Long,          // 0 while open
-    val host: String?            // DNS name of dstIp, null if unknown
+    val host: String?,           // DNS name of dstIp, null if unknown
+    val sig: Int = 0             // CodSig bits seen in the flow's first packets (v0.1.3, nDPI signatures)
 ) {
     val isUdp get() = proto == PROTO_UDP
     val isTcp get() = proto == PROTO_TCP
     val isClosed get() = closedMs > 0
     val totalBytes get() = bytesOut + bytesIn
+    /** nDPI CoD Mobile match signature (0xCE + loadout name) seen in this flow. */
+    val hasMatchSig get() = (sig and CodSig.MATCH) != 0
+    /** nDPI CoD Mobile QoS probe signature ("ping" at offset 8, UDP 7500) seen either way. */
+    val hasProbeSig get() = (sig and (CodSig.PROBE_OUT or CodSig.PROBE_IN)) != 0
 
     companion object {
         const val PROTO_ICMP = 1
@@ -71,9 +76,13 @@ sealed class ClassifierEvent {
     data class MatchCandidate(override val tsMs: Long, val key: String, val serverIp: String, val port: Int,
                               val flowId: Long, val confidence: Confidence) : ClassifierEvent()
 
-    /** Candidate became a confirmed match (first time for this match session). */
+    /**
+     * Candidate became a confirmed match (first time for this match session). [codSig]: the session
+     * carried the nDPI CoD Mobile match signature (v0.1.3).
+     */
     data class MatchConfirmed(override val tsMs: Long, val key: String, val serverIp: String, val port: Int,
-                              val startMs: Long, val confidence: Confidence, val host: String?) : ClassifierEvent()
+                              val startMs: Long, val confidence: Confidence, val host: String?,
+                              val codSig: Boolean = false) : ClassifierEvent()
 
     /** Running totals of a match session (all its flows), emitted once per update while active. */
     data class MatchProgress(override val tsMs: Long, val key: String, val serverIp: String, val port: Int,
@@ -91,8 +100,15 @@ sealed class ClassifierEvent {
     /** No flow to the match server for the reconnect window: the match is over. */
     data class MatchEnded(override val tsMs: Long, val key: String, val serverIp: String, val endMs: Long) : ClassifierEvent()
 
-    /** Region probe (UDP 7500) answered or not. rttMs null when no reply yet/at all. */
-    data class ProbeSeen(override val tsMs: Long, val serverIp: String, val port: Int, val rttMs: Long?) : ClassifierEvent()
+    /**
+     * Region probe (UDP 7500) answered or not. rttMs null when no reply yet/at all. [verified]: the
+     * flow carried the nDPI CoD probe signature ("ping" at offset 8), [replyVerified]: so did the reply.
+     */
+    data class ProbeSeen(override val tsMs: Long, val serverIp: String, val port: Int, val rttMs: Long?,
+                         val verified: Boolean = false, val replyVerified: Boolean = false) : ClassifierEvent()
+
+    /** First packets of a UDP flow carried the nDPI CoD Mobile match signature (v0.1.3). Once per flow. */
+    data class MatchSignature(override val tsMs: Long, val serverIp: String, val port: Int, val flowId: Long) : ClassifierEvent()
 
     /** Game-port UDP with many packets sent and nothing back. */
     data class FailedAttempt(override val tsMs: Long, val serverIp: String, val port: Int, val pktsOut: Long) : ClassifierEvent()

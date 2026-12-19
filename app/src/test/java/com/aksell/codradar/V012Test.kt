@@ -201,7 +201,7 @@ class V012Test {
         val udpTo = ArrayList<String>()
         val lim = UdpProbeLimiter(rnd = Random(3))
         val round = PingRound({ false }, { 90.0 }, { ip, _ -> udpTo += ip; if (ip == "1.1.1.1") 70.0 else null },
-            { ip -> if (ip == "1.1.1.1" || ip == "2.2.2.2") byteArrayOf(1, 2) else null }, lim, { 0L },
+            { ip -> if (ip == "1.1.1.1" || ip == "2.2.2.2") "000000011234abcd70696e67".chunked(2).map { it.toInt(16).toByte() }.toByteArray() else null }, lim, { 0L },
             { ip, _, k -> kinds += "$ip $k" })
         val r = round.run(listOf("1.1.1.1", "2.2.2.2", "3.3.3.3"))
         assertEquals("one UDP packet per round at most", listOf("1.1.1.1"), udpTo)
