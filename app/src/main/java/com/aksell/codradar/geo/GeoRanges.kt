@@ -13,7 +13,12 @@ class GeoRanges(entries: List<Range>) {
     private val sorted = entries.sortedBy { it.start }
     val size get() = sorted.size
 
-    fun lookup(ip: String): Location? {
+    fun lookup(ip: String): Location? = narrowest(ip)?.let { Location(it.country, it.city, Location.Source.RANGE, it.asn) }
+
+    /** The bundled range [ip] falls in (the narrowest one), as start..end, or null (v0.1.4). */
+    fun rangeOf(ip: String): LongRange? = narrowest(ip)?.let { it.start..it.end }
+
+    private fun narrowest(ip: String): Range? {
         val v = Ipv4.toLong(ip) ?: return null
         var lo = 0; var hi = sorted.size - 1; var best = -1
         while (lo <= hi) {
@@ -28,7 +33,7 @@ class GeoRanges(entries: List<Range>) {
             if (v in r.start..r.end && (hit == null || r.end - r.start < hit.end - hit.start)) hit = r
             i--
         }
-        return hit?.let { Location(it.country, it.city, Location.Source.RANGE, it.asn) }
+        return hit
     }
 
     companion object {

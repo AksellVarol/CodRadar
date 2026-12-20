@@ -150,7 +150,10 @@ object Widgets {
         return v
     }
 
-    /** Periodic widget update (updatePeriodMillis) or the refresh button: one ping round, then redraw. */
+    /**
+     * The widget's refresh arrow only (v0.1.4: no periodic widget update of any kind,
+     * updatePeriodMillis=0): one ping round unless a match is active, then redraw.
+     */
     fun pingAndRefresh(ctx: Context, provider: AppWidgetProvider) {
         val pending = provider.goAsync()
         Thread {
@@ -163,8 +166,9 @@ object Widgets {
 
 open class ServerListWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        // system update (widget placed, reboot): redraw only. v0.1.4: no ping here and no timer;
+        // pinging from the widget happens only when the refresh arrow is tapped.
         Widgets.refresh(context)
-        if (!CaptureService.running) Widgets.pingAndRefresh(context, this)  // while capturing, the service pings
     }
 
     /** Resized on the home screen: redraw so the compact widget's row count follows its height. */

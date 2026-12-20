@@ -17,8 +17,8 @@ android {
         applicationId = "com.aksell.codradar"
         minSdk = 26          // Ali's Galaxy A52s runs Android 13/14; 26 keeps java.time & NotificationChannel
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.1.4"
 
         ndk {
             // -Pcodradar.x86 builds an x86_64-only APK for CI emulator screenshots

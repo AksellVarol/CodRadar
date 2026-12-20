@@ -322,7 +322,8 @@ class MainActivity : Activity() {
         val spark = recent.mapNotNull { it.rttMs }.reversed()
         val shown: LivePing.Shown = when {
             ip == null -> LivePing.Shown(null, LivePing.Source.NONE)
-            inMatch -> LivePing.choose(true, db.passivePing(ip, liveSess?.startMs ?: match?.startMs ?: 0L), recent.firstOrNull { it.rttMs != null })
+            inMatch -> CaptureService.inMatchPing(this, ip, liveSess?.startMs ?: match?.startMs ?: System.currentTimeMillis(),
+                recent.firstOrNull { it.rttMs != null })
             match != null -> {   // last match: median of its in-match samples, else the hour before it
                 val mp = ScreenLogic.matchPing(db.rttsByMatch(listOf(match.id))[match.id].orEmpty(),
                     db.outOfMatchRtts(match.serverIp, match.startMs - 3600_000L, match.startMs))

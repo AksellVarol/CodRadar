@@ -364,6 +364,13 @@ class CodDb private constructor(context: Context) :
         readableDatabase.rawQuery("SELECT rtt_ms FROM ping_samples WHERE server_ip=? AND kind IN ('icmp','udp') AND rtt_ms IS NOT NULL AND COALESCE(context,'out_of_match')='out_of_match' AND ts>=? AND ts<=?",
             arrayOf(ip, fromMs.toString(), toMs.toString())).use { c -> generateSequence { if (c.moveToNext()) c.getDouble(0) else null }.toList() }
 
+    /** Out-of-match pings of [ip] with a reply (own ICMP/UDP and the game's own probe), newest first (v0.1.4). */
+    fun outOfMatchSamples(ip: String, fromMs: Long, limit: Int = 20): List<com.aksell.codradar.ui.LivePing.Sample> =
+        readableDatabase.rawQuery("SELECT ts, rtt_ms FROM ping_samples WHERE server_ip=? AND kind IN ('icmp','udp','probe') AND rtt_ms IS NOT NULL " +
+            "AND COALESCE(context,'out_of_match')='out_of_match' AND ts>=? ORDER BY ts DESC LIMIT $limit", arrayOf(ip, fromMs.toString())).use { c ->
+            generateSequence { if (c.moveToNext()) com.aksell.codradar.ui.LivePing.Sample(ip, c.getLong(0), c.getDouble(1)) else null }.toList()
+        }
+
     fun matchesPage(limit: Int): List<MatchRow> =
         readableDatabase.rawQuery("SELECT * FROM matches ORDER BY start_ms DESC LIMIT $limit", null).use { c -> generateSequence { if (c.moveToNext()) matchOf(c) else null }.toList() }
 

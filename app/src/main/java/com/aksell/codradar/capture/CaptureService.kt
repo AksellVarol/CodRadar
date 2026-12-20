@@ -70,11 +70,29 @@ class CaptureService : VpnService() {
             val sess = eng.openSessions().maxByOrNull { it.startMs } ?: return null
             val db = CodDb.get(ctx)
             val srv = db.server(sess.serverIp)
-            val shown = com.aksell.codradar.ui.LivePing.choose(true, db.passivePing(sess.serverIp, sess.startMs),
-                db.recentPings(sess.serverIp, 5).firstOrNull { it.rttMs != null })
+            val shown = inMatchPing(ctx, sess.serverIp, sess.startMs)
             return NotifText.Live(com.aksell.codradar.ui.Places.flag(srv?.country),
                 com.aksell.codradar.ui.Places.city(srv?.city, srv?.country, srv?.locSource), sess.serverIp, sess.port,
                 !sess.confirmed, shown, sess.bytesOut, sess.bytesIn)
+        }
+
+        /**
+         * The ping shown during a match for [ip] (Live card + notification), read only from the
+         * database: no packet is sent. Neighbour pings (v0.1.4) are only looked up when the server
+         * has neither a game probe in this match nor an out-of-match ping of its own.
+         */
+        fun inMatchPing(ctx: Context, ip: String, anchorMs: Long,
+                        lastOut: com.aksell.codradar.db.PingRow? = null): com.aksell.codradar.ui.LivePing.Shown {
+            val db = CodDb.get(ctx)
+            val passive = db.passivePing(ip, anchorMs)
+            val own = lastOut ?: db.recentPings(ip, 5).firstOrNull { it.rttMs != null }
+            if (passive?.rttMs != null || own?.rttMs != null) return com.aksell.codradar.ui.LivePing.choose(true, passive, own)
+            val (range, city) = try {
+                com.aksell.codradar.ui.LivePing.neighbours(ip, db.server(ip), db.servers(),
+                    com.aksell.codradar.engine.Bundled.geoRanges(ctx).rangeOf(ip), anchorMs, System.currentTimeMillis()
+                ) { peer, since -> db.outOfMatchSamples(peer, since) }
+            } catch (e: Exception) { null to null }
+            return com.aksell.codradar.ui.LivePing.choose(true, passive, own, range, city)
         }
 
         /** The capture notification; [expanded] null = no match info yet (collapsed text only). */
