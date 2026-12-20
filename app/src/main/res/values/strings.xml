@@ -4,6 +4,7 @@
     <string name="widget_subtitle">سرورهای مسابقه</string>
     <string name="widget_empty">هنوز سرور مسابقه‌ای نیست</string>
     <string name="badge_new">جدید</string>
+    <string name="health_caption">سلامت اتصال برای کالاف</string>
     <string name="widget_list_label">CodRadar · سرورها</string>
     <string name="widget_compact_label">CodRadar · کوچک</string>
 </resources>

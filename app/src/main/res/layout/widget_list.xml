@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CodRadar widget v0.1.1: NetWatch widget palette (near-black glass, hairline cards, mint accent), RTL, Vazirmatn.
-     List: every match server in a scrolling list that fills the widget at any size. -->
+     v0.1.5: header · health hero (now vs last match) · divider · every match server in a scrolling list. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -13,7 +13,7 @@
     android:paddingTop="12dp"
     android:paddingBottom="12dp">
 
-    <!-- Header (RTL): icon · CodRadar / سرورهای مسابقه · +N · time+refresh · capture switch -->
+    <!-- Header (RTL): icon · CodRadar / سرورهای مسابقه · time+refresh · capture switch -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="34dp"
@@ -96,11 +96,92 @@
             android:src="@drawable/toggle_off" />
     </LinearLayout>
 
+    <!-- v0.1.5 health hero (RTL): big score % · level pill / delta vs last match / caption -->
+    <LinearLayout
+        android:id="@+id/hero"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
+
+        <TextView
+            android:id="@+id/hero_score"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textDirection="ltr"
+            android:fontFamily="@font/vazir"
+            android:textStyle="bold"
+            android:textColor="#FF5DE2AE"
+            android:textSize="52sp"
+            android:singleLine="true"
+            android:includeFontPadding="false"
+            android:text="—" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical"
+            android:gravity="start">
+
+            <TextView
+                android:id="@+id/hero_level"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/pill_ok"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:fontFamily="@font/vazir"
+                android:textColor="#FF5DE2AE"
+                android:textSize="11sp"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/hero_delta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/vazir"
+                android:textColor="#8CEAF5EF"
+                android:textSize="12.5sp"
+                android:singleLine="true"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/hero_caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:fontFamily="@font/vazir"
+                android:textColor="#8CEAF5EF"
+                android:textSize="10.5sp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:text="@string/health_caption" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="9dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginEnd="4dp"
+        android:background="#14FFFFFF" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="6dp">
+        android:layout_marginTop="5dp">
 
         <ListView
             android:id="@+id/widget_list"

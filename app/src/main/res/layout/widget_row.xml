@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4x4 list row: flag · city (+جدید) / ip · N بار · ping ms · dot -->
+<!-- 4x4 list row: flag · city (+جدید) / ip · N بار · v0.1.5 delta vs last match · ping ms · dot -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/row_root"
     android:layout_width="match_parent"
@@ -82,6 +82,20 @@
                 android:includeFontPadding="false" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/row_delta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="34dp"
+        android:layout_marginStart="6dp"
+        android:gravity="end"
+        android:textDirection="ltr"
+        android:fontFamily="@font/vazir"
+        android:textColor="#8CEAF5EF"
+        android:textSize="10.5sp"
+        android:singleLine="true"
+        android:includeFontPadding="false" />
 
     <TextView
         android:id="@+id/row_ping"

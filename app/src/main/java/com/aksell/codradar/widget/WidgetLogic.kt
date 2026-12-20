@@ -38,7 +38,11 @@ object WidgetLogic {
         val isNew: Boolean,
         val isCurrent: Boolean,
         val matchCount: Int,
-        val playsText: String     // "۹ بار"
+        val playsText: String,    // "۹ بار"
+        // v0.1.5: current ping minus this server's ping in its most recent match (Health.serverReference)
+        val delta: Int? = null,
+        val deltaText: String = "—",
+        val deltaColor: PingColor = PingColor.GREY
     )
 
     /** Fresh last ping of a server, or null (never pinged, lost, or older than [STALE_PING_MS]). */
@@ -50,7 +54,8 @@ object WidgetLogic {
      * number of matches played on it, then most recent match, then IP. A server first seen as a
      * match server in the last 24 h gets the "جدید" badge.
      */
-    fun rows(servers: List<ServerRow>, nowMs: Long, currentIp: String? = null): List<Row> =
+    fun rows(servers: List<ServerRow>, nowMs: Long, currentIp: String? = null,
+             refs: Map<String, Double> = emptyMap()): List<Row> =
         servers.filter { it.role == ServerRow.ROLE_MATCH }
             .sortedWith(compareByDescending<ServerRow> { it.ip == currentIp }
                 .thenByDescending { it.matchCount }
@@ -58,6 +63,7 @@ object WidgetLogic {
                 .thenBy { it.ip })
             .map { s ->
                 val ping = freshPing(s, nowMs)
+                val d = Health.pingDelta(ping, refs[s.ip])
                 Row(
                     ip = s.ip,
                     flag = Places.flag(s.country),
@@ -68,7 +74,10 @@ object WidgetLogic {
                     isNew = s.firstMatchMs != null && nowMs - s.firstMatchMs < NEW_BADGE_MS,
                     isCurrent = s.ip == currentIp,
                     matchCount = s.matchCount,
-                    playsText = "${Fa.num(s.matchCount)} بار"
+                    playsText = "${Fa.num(s.matchCount)} بار",
+                    delta = d,
+                    deltaText = Health.signed(d),
+                    deltaColor = Health.pingDeltaColor(d)
                 )
             }
 
@@ -76,7 +85,8 @@ object WidgetLogic {
     fun compact(rows: List<Row>, maxRows: Int = COMPACT_ROWS): Pair<List<Row>, Int> =
         rows.take(maxRows) to (rows.size - maxRows).coerceAtLeast(0)
 
-    // Compact widget geometry (dp), matching widget_compact.xml / widget_row_compact.xml:
+    // v0.1.4 compact list geometry (dp). Since v0.1.5 the 4x2 widget shows the health hero
+    // instead of rows; kept (unit-tested) in case the list comes back. Old row layout geometry:
     // root padding 12+12, header 34; each row 34 + 4 top margin.
     const val COMPACT_CHROME_DP = 58
     const val COMPACT_ROW_DP = 38

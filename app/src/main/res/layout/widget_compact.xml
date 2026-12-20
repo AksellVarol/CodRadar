@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CodRadar widget v0.1.1: NetWatch widget palette (near-black glass, hairline cards, mint accent), RTL, Vazirmatn.
-     Compact: as many one-line rows as the height allows (Widgets.compactViews), "+N" for the rest. Geometry = WidgetLogic.COMPACT_*. -->
+     v0.1.5 compact: header · health hero (now vs last match) and the last match server's ping line. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -13,7 +13,7 @@
     android:paddingTop="12dp"
     android:paddingBottom="12dp">
 
-    <!-- Header (RTL): icon · CodRadar / سرورهای مسابقه · +N · time+refresh · capture switch -->
+    <!-- Header (RTL): icon · CodRadar / سرورهای مسابقه · time+refresh · capture switch -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="34dp"
@@ -62,22 +62,6 @@
                 android:includeFontPadding="false" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/widget_more"
-            android:textDirection="ltr"
-            android:layout_width="wrap_content"
-            android:layout_height="24dp"
-            android:layout_marginEnd="6dp"
-            android:gravity="center"
-            android:background="@drawable/pill_neutral"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
-            android:fontFamily="@font/vazir"
-            android:textColor="#8CEAF5EF"
-            android:textSize="11sp"
-            android:includeFontPadding="false"
-            android:visibility="gone" />
-
         <LinearLayout
             android:id="@+id/widget_refresh"
             android:layout_width="wrap_content"
@@ -117,21 +101,77 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
+        <!-- v0.1.5 health hero (RTL): big score % · level pill / delta vs last match / last match server line -->
         <LinearLayout
-            android:id="@+id/widget_rows"
+            android:id="@+id/hero"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical" />
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
 
-        <TextView
-            android:id="@+id/widget_empty"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:fontFamily="@font/vazir"
-            android:text="@string/widget_empty"
-            android:textColor="#8CEAF5EF"
-            android:textSize="12sp"
-            android:visibility="gone" />
-    </FrameLayout>
+            <TextView
+                android:id="@+id/hero_score"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textDirection="ltr"
+                android:fontFamily="@font/vazir"
+                android:textStyle="bold"
+                android:textColor="#FF5DE2AE"
+                android:textSize="50sp"
+                android:singleLine="true"
+                android:includeFontPadding="false"
+                android:text="—" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:orientation="vertical"
+                android:gravity="start">
+
+                <TextView
+                    android:id="@+id/hero_level"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/pill_ok"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:fontFamily="@font/vazir"
+                    android:textColor="#FF5DE2AE"
+                    android:textSize="11sp"
+                    android:includeFontPadding="false"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/hero_delta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/vazir"
+                    android:textColor="#8CEAF5EF"
+                    android:textSize="12.5sp"
+                    android:singleLine="true"
+                    android:includeFontPadding="false" />
+
+                <TextView
+                    android:id="@+id/hero_caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:fontFamily="@font/vazir"
+                    android:textColor="#8CEAF5EF"
+                    android:textSize="11sp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                     />
+            </LinearLayout>
+        </LinearLayout>
+        </FrameLayout>
 </LinearLayout>

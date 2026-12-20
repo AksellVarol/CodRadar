@@ -92,6 +92,7 @@ class Engine(private val ctx: Context) {
                     lastProgressWrite.remove(ev.key)
                     if (id != null) {
                         db.endMatch(id, ev.endMs)
+                        Widgets.storeMatchScore(ctx, id)   // v0.1.5: "last match" health for the widgets
                         widgetsDirty = true
                     }
                     note("match ended ${ev.serverIp}${if (id == null) " (never confirmed)" else " id=$id"}")
@@ -186,6 +187,7 @@ class Engine(private val ctx: Context) {
             for ((key, id) in matchIds) {
                 val sess = classifier.openSessions().firstOrNull { it.key == key }
                 db.endMatch(id, sess?.lastActivityMs ?: nowMs)
+                Widgets.storeMatchScore(ctx, id)
             }
             matchIds.clear()
         }

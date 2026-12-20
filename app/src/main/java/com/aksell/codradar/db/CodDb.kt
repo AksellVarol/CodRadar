@@ -371,6 +371,31 @@ class CodDb private constructor(context: Context) :
             generateSequence { if (c.moveToNext()) com.aksell.codradar.ui.LivePing.Sample(ip, c.getLong(0), c.getDouble(1)) else null }.toList()
         }
 
+    // ------------------------------------------------------------------ v0.1.5 widget health (reads only)
+
+    /** Newest answered own out-of-match ping (ICMP/UDP) of [ip] at or before [beforeMs]: its "last pre-match ping". */
+    fun lastOwnPingBefore(ip: String, beforeMs: Long): Double? =
+        readableDatabase.rawQuery("SELECT rtt_ms FROM ping_samples WHERE server_ip=? AND kind IN ('icmp','udp') AND rtt_ms IS NOT NULL " +
+            "AND COALESCE(context,'out_of_match')='out_of_match' AND ts<=? ORDER BY ts DESC LIMIT 1", arrayOf(ip, beforeMs.toString()))
+            .use { if (it.moveToFirst()) it.getDouble(0) else null }
+
+    /** Own out-of-match pings of [ip] between [fromMs] and [toMs], oldest first, lost ones as null (one refresh round). */
+    fun ownPingsBetween(ip: String, fromMs: Long, toMs: Long): List<Double?> =
+        readableDatabase.rawQuery("SELECT rtt_ms FROM ping_samples WHERE server_ip=? AND kind IN ('icmp','udp') " +
+            "AND COALESCE(context,'out_of_match')='out_of_match' AND ts>=? AND ts<=? ORDER BY ts", arrayOf(ip, fromMs.toString(), toMs.toString()))
+            .use { c -> generateSequence { if (c.moveToNext()) (if (c.isNull(0)) null else c.getDouble(0)) else null }.toList() }
+
+    /** Answered in-match RTTs of one match in time order (game probes; v0.1.1 legacy in-match ICMP). */
+    fun matchRtts(matchId: Long): List<Double> =
+        readableDatabase.rawQuery("SELECT rtt_ms FROM ping_samples WHERE rtt_ms IS NOT NULL AND match_id=? " +
+            "AND ((kind='icmp' AND COALESCE(context,'in_match_legacy')='in_match_legacy') OR context='in_match_passive') ORDER BY ts", arrayOf(matchId.toString()))
+            .use { c -> generateSequence { if (c.moveToNext()) c.getDouble(0) else null }.toList() }
+
+    /** Silence of one match: gap, lag spike and reconnect lengths (ms). */
+    fun matchGapsMs(matchId: Long): List<Long> =
+        readableDatabase.rawQuery("SELECT gap_ms FROM disconnects WHERE match_id=? AND gap_ms IS NOT NULL AND kind IN ('gap','lag_spike','reconnect')", arrayOf(matchId.toString()))
+            .use { c -> generateSequence { if (c.moveToNext()) c.getLong(0) else null }.toList() }
+
     fun matchesPage(limit: Int): List<MatchRow> =
         readableDatabase.rawQuery("SELECT * FROM matches ORDER BY start_ms DESC LIMIT $limit", null).use { c -> generateSequence { if (c.moveToNext()) matchOf(c) else null }.toList() }
 
