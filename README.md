@@ -5,9 +5,9 @@ Personal Android app (Ali). Captures **only Call of Duty Mobile** traffic with a
 lobby / voice / region probes, keeps every match server with its location, and shows when each
 server has the best ping. Persian, right-to-left, glass UI.
 
-**Current version: 0.1.3 (versionCode 4)** — `CodRadar-v0.1.3-debug.apk` in this folder.
+**Current version: 0.1.4 (versionCode 5)** — `CodRadar-v0.1.4-debug.apk` in this folder.
 Signed with the committed debug key (`app/debug.keystore`, signer SHA-256 `e3ce0037…2532f25`), so it
-installs over 0.1.0 – 0.1.2 and keeps the database (schema v3, unchanged in 0.1.3; nothing deleted).
+installs over 0.1.0 – 0.1.3 and keeps the database (schema v3, unchanged in 0.1.3 and 0.1.4; nothing deleted).
 
 ## How it works
 
@@ -36,8 +36,12 @@ installs over 0.1.0 – 0.1.2 and keeps the database (schema v3, unchanged in 0.
   ≤ 1 per round, jittered, retried at most 3 times), a replay of the game's captured UDP 7500 probe
   packet (UDP RTT, closer to the in-game ping), only if that packet carries the nDPI probe signature;
   all others get ICMP. During a match the Live card and
-  notification show the game's own probe RTT if it probes, otherwise the last out-of-match ping,
-  marked as such. Every ping row has a `context` (out_of_match / in_match_passive / in_match_legacy).
+  notification show, in this order (each marked): the game's own probe RTT to that server in the
+  match (`پینگ خود بازی`), that server's last out-of-match ping (`آخرین پینگ قبل از بازی`), the
+  median of the latest out-of-match pings (ICMP, UDP replay or game probe; last 30 min before the
+  match, else 3 h) of other servers in the same /24, else the same bundled geo range
+  (`پینگ بازهٔ همین سرور`), then of servers in the same city (`پینگ شهر`), else `—`. Read from
+  the database only; nothing is sent. Every ping row has a `context` (out_of_match / in_match_passive / in_match_legacy).
 - **Location**: bundled list of known CoD servers (`assets/codm_servers.json`), then a bundled
   per-/24 range table of the CoD hosting ASNs (`assets/geo_ranges.txt`, AS132203 Tencent and
   AS21859 Zenlayer around every place a server was seen), then an online lookup over **HTTPS only**
@@ -47,6 +51,13 @@ installs over 0.1.0 – 0.1.2 and keeps the database (schema v3, unchanged in 0.
   database or of one match from the three-dot menus.
 - Opening the app or a widget redraw never touches the VPN; `VpnService.prepare()` is called only
   when Start is pressed (it can take the VPN slot from another app).
+
+## 0.1.4 changes
+
+In-match ping fallback for a match server that has no ping of its own (same range, then same
+city; see Pings). Widgets no longer update on a timer (`updatePeriodMillis=0`, no alarms or
+periodic work); the system's widget update only redraws, and a widget pings (only when no match
+is active) only when its refresh arrow is tapped. No DB schema, permission or dependency change.
 
 ## 0.1.3 changes
 
