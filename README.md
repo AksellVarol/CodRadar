@@ -5,9 +5,9 @@ Personal Android app (Ali). Captures **only Call of Duty Mobile** traffic with a
 lobby / voice / region probes, keeps every match server with its location, and shows when each
 server has the best ping. Persian, right-to-left, glass UI.
 
-**Current version: 0.1.4 (versionCode 5)** — `CodRadar-v0.1.4-debug.apk` in this folder.
+**Current version: 0.1.5 (versionCode 6)** — `CodRadar-v0.1.5-debug.apk` in this folder.
 Signed with the committed debug key (`app/debug.keystore`, signer SHA-256 `e3ce0037…2532f25`), so it
-installs over 0.1.0 – 0.1.3 and keeps the database (schema v3, unchanged in 0.1.3 and 0.1.4; nothing deleted).
+installs over 0.1.0 – 0.1.4 and keeps the database (schema v3, unchanged since 0.1.2; nothing deleted).
 
 ## How it works
 
@@ -51,6 +51,23 @@ installs over 0.1.0 – 0.1.3 and keeps the database (schema v3, unchanged in 0.
   database or of one match from the three-dot menus.
 - Opening the app or a widget redraw never touches the VPN; `VpnService.prepare()` is called only
   when Start is pressed (it can take the VPN slot from another app).
+
+## 0.1.5 changes
+
+New home-screen widget look (approved mockup `widget_v015.png`); nothing else in the UI changed.
+Both widgets show a **connection health for CoD** score at the top: a big % coloured by level
+(≥ 75 خوب mint, 50–74 متوسط amber, < 50 ضعیف rose), a level pill, and the change against the
+last match (`+۱۱ نسبت به آخرین بازی`, green better / red worse / grey equal, `—` without a
+previous match). Score = clamp(100 − ping penalty (0 at ≤ 60 ms → 50 at ≥ 200 ms) − jitter
+penalty (0 → 30 at ≥ 50 ms) − loss penalty (0 → 20 at ≥ 5 %), 0, 100) (`widget/Health.kt`).
+"Now" is the latest refresh-arrow round to the last match's server (one sample: jitter 0); "last
+match" is that match's own data (median of the game's in-match probes, else the last pre-match
+ping, else the 0.1.4 range/city fallback; jitter from probe variation; loss = share of the match
+spent in gaps/lag spikes/reconnects), stored when the match ends. The 4x4 list gains a per-server
+column: current ping minus that server's ping in its most recent match (−۱۹ green / +۸ red / —).
+The 4x2 widget shows the hero plus `پینگ ۱۱۱ms (−۱۹) · فرانکفورت` for the last match's server.
+Still no widget timer: pings only on the refresh arrow, never during a match. No DB schema,
+permission or dependency change.
 
 ## 0.1.4 changes
 
